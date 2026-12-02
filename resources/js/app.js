@@ -28,20 +28,26 @@ function showToast(message, type = 'success') {
             : 'bg-state-danger text-white border border-white/20',
     ].join(' ');
 
+    const iconWrapper = document.createElement('span');
+    iconWrapper.className = `w-6 h-6 rounded-full ${type === 'success' ? 'bg-brand-gold/20 text-brand-gold' : 'bg-white/20 text-white'} flex items-center justify-center shrink-0`;
+
     const iconSvg = type === 'success'
         ? '<polyline points="20 6 9 17 4 12"/>'
         : '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
 
-    toast.innerHTML = `
-        <span class="w-6 h-6 rounded-full ${type === 'success' ? 'bg-brand-gold/20 text-brand-gold' : 'bg-white/20 text-white'} flex items-center justify-center shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24"
-                 fill="none" stroke="currentColor" stroke-width="2.8"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                ${iconSvg}
-            </svg>
-        </span>
-        <span class="truncate flex-1 leading-tight">${message}</span>
+    iconWrapper.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            ${iconSvg}
+        </svg>
     `;
+
+    const messageSpan = document.createElement('span');
+    messageSpan.className = 'truncate flex-1 leading-tight';
+    messageSpan.textContent = String(message ?? '');
+
+    toast.append(iconWrapper, messageSpan);
 
     document.body.appendChild(toast);
 

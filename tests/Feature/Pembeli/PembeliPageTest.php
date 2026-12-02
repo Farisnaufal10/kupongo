@@ -2,14 +2,16 @@
 
 namespace Tests\Feature\Pembeli;
 
+use App\Models\Meja;
 use App\Models\Menu;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\MejaQrService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 /**
- * Pengujian fitur halaman Modul Pembeli — Sprint 1.
+ * Pengujian fitur halaman Modul Pembeli — Sprint 1 (+ konteks QR Sprint 3).
  *
  * Menggunakan DatabaseTransactions agar setiap test rollback otomatis
  * dan tidak meninggalkan data di kupongo_test.
@@ -17,6 +19,28 @@ use Tests\TestCase;
 class PembeliPageTest extends TestCase
 {
     use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->masukSebagaiPembeli();
+    }
+
+    private function masukSebagaiPembeli(string $namaPembeli = 'Budi Pembeli'): void
+    {
+        $meja = Meja::create([
+            'nomor_meja' => 'M-' . strtoupper(substr(uniqid(), -6)),
+            'kapasitas'  => 4,
+            'status'     => Meja::STATUS_TERSEDIA,
+        ]);
+
+        $token = app(MejaQrService::class)->generateToken($meja);
+
+        $this->get(route('pembeli.meja', ['token' => $token]));
+        $this->post(route('pembeli.identitas.store'), [
+            'nama_pembeli' => $namaPembeli,
+        ]);
+    }
 
     // -------------------------------------------------------------------------
     // Helper: buat User + Tenant

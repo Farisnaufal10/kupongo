@@ -99,9 +99,24 @@ class AuthAndQrContractTest extends TestCase
             ->assertSee('Masuk ke KuponGo')
             ->assertSee('Username atau Email');
 
-        // Pastikan modul Pembeli tetap dapat diakses tanpa login
-        $this->get(route('pembeli.index'))
+        // Pastikan modul Pembeli tetap dapat diakses tanpa login dengan konteks meja & nama valid
+        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-GUEST');
+        $qrService = app(MejaQrService::class);
+        $token = $qrService->generateToken($meja);
+        $mejaContext = $qrService->storeSessionContext(
+            $this->app['session']->driver(),
+            $meja,
+            $token
+        );
+
+        $this->withSession([
+            MejaQrService::SESSION_KEY => $mejaContext,
+            'nama_pembeli' => 'Pembeli Tamu',
+        ])
+            ->get(route('pembeli.index'))
             ->assertStatus(200);
+
+        $this->assertGuest();
     }
 
     #[Test]

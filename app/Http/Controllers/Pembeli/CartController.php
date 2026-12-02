@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pembeli;
 
 use App\Http\Controllers\Controller;
+use App\Services\MejaQrService;
 use App\Services\Pembeli\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,9 +18,10 @@ use Illuminate\Http\Request;
  */
 class CartController extends Controller
 {
-    public function __construct(private readonly CartService $cart)
-    {
-    }
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly MejaQrService $qrService,
+    ) {}
 
     // =========================================================================
     // GET /keranjang
@@ -28,13 +30,15 @@ class CartController extends Controller
     /**
      * Tampilkan halaman keranjang.
      */
-    public function index(): \Illuminate\Contracts\View\View
+    public function index(Request $request): \Illuminate\Contracts\View\View
     {
-        $groups     = $this->cart->groupedByTenant();
-        $grandTotal = $this->cart->grandTotal();
-        $isEmpty    = $this->cart->isEmpty();
+        $groups      = $this->cart->groupedByTenant();
+        $grandTotal  = $this->cart->grandTotal();
+        $isEmpty     = $this->cart->isEmpty();
+        $mejaContext = $this->qrService->getSessionContext($request->session());
+        $namaPembeli = (string) $request->session()->get('nama_pembeli', '');
 
-        return view('pembeli.keranjang', compact('groups', 'grandTotal', 'isEmpty'));
+        return view('pembeli.keranjang', compact('groups', 'grandTotal', 'isEmpty', 'mejaContext', 'namaPembeli'));
     }
 
     // =========================================================================

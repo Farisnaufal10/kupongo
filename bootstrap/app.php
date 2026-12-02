@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsurePembeliContext;
 use App\Http\Middleware\EnsureTenantOwnership;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'tenant.owner' => EnsureTenantOwnership::class,
+            'pembeli.context' => EnsurePembeliContext::class,
         ]);
 
         $middleware->redirectGuestsTo(fn (Request $request) => route('login'));

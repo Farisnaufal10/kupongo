@@ -173,9 +173,19 @@
         <div id="cart-footer" class="mt-6 space-y-4">
             {{-- Grand Total Card --}}
             <div class="bg-surface-default rounded-3xl border border-ui-border p-4 shadow-sm">
-                <div class="flex items-center justify-between pb-3 border-b border-ui-border/60">
-                    <span class="text-xs font-medium text-ui-muted">Metode Pemesanan</span>
-                    <span class="text-xs font-bold text-brand-forest">Makan di Tempat (Dine-in)</span>
+                <div class="space-y-2 pb-3 border-b border-ui-border/60">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-medium text-ui-muted">Nomor Meja</span>
+                        <span class="text-xs font-bold text-brand-forest">Meja {{ $mejaContext['nomor_meja'] ?? '-' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-medium text-ui-muted">Nama Pemesan</span>
+                        <span class="text-xs font-bold text-ui-text truncate max-w-[200px]">{{ $namaPembeli }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-medium text-ui-muted">Metode Pemesanan</span>
+                        <span class="text-xs font-bold text-brand-forest">Makan di Tempat (Dine-in)</span>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between pt-3">
                     <div>

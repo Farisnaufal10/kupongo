@@ -103,22 +103,42 @@ Route::prefix('tenant')
 |--------------------------------------------------------------------------
 | Sprint 1: katalog tenant dan menu.
 | Sprint 2: keranjang multi-tenant berbasis session.
-| Format QR meja tersedia melalui App\Services\MejaQrService
-| (lihat docs/KONTRAK-AUTH-DAN-QR-MEJA.md untuk integrasi route /meja/{token}).
-| Checkout dan pembayaran akan ditambahkan pada Sprint 3+ (Anggota 4).
+| Sprint 3: validasi QR meja via MejaQrService & identitas pelanggan tanpa login.
+| Checkout dan pembayaran akan ditambahkan pada Sprint 4 (Anggota 4).
 */
-Route::prefix('menu')->name('pembeli.')->group(function () {
-    Route::get('/', [PembeliController::class, 'index'])->name('index');
-    Route::get('/tenant/{id_tenant}', [PembeliController::class, 'showTenant'])
-        ->name('tenant')
-        ->whereNumber('id_tenant');
+Route::get('/scan-qr', [PembeliController::class, 'scanInfo'])
+    ->name('pembeli.scan-info');
+
+Route::get('/meja', function () {
+    return redirect()
+        ->route('pembeli.scan-info')
+        ->with('error', 'Token QR meja tidak boleh kosong. Silakan pindai ulang QR Code pada meja.');
 });
 
-Route::prefix('keranjang')->name('pembeli.')->group(function () {
-    Route::get('/', [CartController::class, 'index'])->name('keranjang');
-    Route::post('/tambah', [CartController::class, 'tambah'])->name('keranjang.tambah');
-    Route::patch('/jumlah', [CartController::class, 'setJumlah'])->name('keranjang.jumlah');
-    Route::delete('/hapus', [CartController::class, 'hapus'])->name('keranjang.hapus');
-    Route::patch('/catatan', [CartController::class, 'updateCatatan'])->name('keranjang.catatan');
-    Route::delete('/', [CartController::class, 'kosongkan'])->name('keranjang.kosongkan');
+Route::get('/meja/{token}', [PembeliController::class, 'scanMeja'])
+    ->name('pembeli.meja')
+    ->where('token', '.*');
+
+Route::get('/identitas', [PembeliController::class, 'showIdentitas'])
+    ->name('pembeli.identitas');
+
+Route::post('/identitas', [PembeliController::class, 'storeIdentitas'])
+    ->name('pembeli.identitas.store');
+
+Route::middleware('pembeli.context')->group(function () {
+    Route::prefix('menu')->name('pembeli.')->group(function () {
+        Route::get('/', [PembeliController::class, 'index'])->name('index');
+        Route::get('/tenant/{id_tenant}', [PembeliController::class, 'showTenant'])
+            ->name('tenant')
+            ->whereNumber('id_tenant');
+    });
+
+    Route::prefix('keranjang')->name('pembeli.')->group(function () {
+        Route::get('/', [CartController::class, 'index'])->name('keranjang');
+        Route::post('/tambah', [CartController::class, 'tambah'])->name('keranjang.tambah');
+        Route::patch('/jumlah', [CartController::class, 'setJumlah'])->name('keranjang.jumlah');
+        Route::delete('/hapus', [CartController::class, 'hapus'])->name('keranjang.hapus');
+        Route::patch('/catatan', [CartController::class, 'updateCatatan'])->name('keranjang.catatan');
+        Route::delete('/', [CartController::class, 'kosongkan'])->name('keranjang.kosongkan');
+    });
 });

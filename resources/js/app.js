@@ -83,6 +83,17 @@ function formatRupiah(amount) {
     return 'Rp\u00a0' + Number(amount).toLocaleString('id-ID', { minimumFractionDigits: 0 });
 }
 
+function handleContextRedirect(res, data) {
+    if (res.status === 403 && data?.redirect_url) {
+        showToast(data.message ?? 'Sesi meja tidak valid.', 'error');
+        setTimeout(() => {
+            window.location.href = data.redirect_url;
+        }, 900);
+        return true;
+    }
+    return false;
+}
+
 // ---------------------------------------------------------------------------
 // 3. Tambah ke Keranjang AJAX (Tombol .add-to-cart-btn)
 // ---------------------------------------------------------------------------
@@ -116,6 +127,10 @@ document.addEventListener('click', async (e) => {
         });
 
         const data = await res.json();
+
+        if (handleContextRedirect(res, data)) {
+            return;
+        }
 
         if (data.ok) {
             updateCartBadge(data.cart_count);
@@ -159,6 +174,10 @@ document.addEventListener('click', async (e) => {
         });
         const data = await res.json();
 
+        if (handleContextRedirect(res, data)) {
+            return;
+        }
+
         if (data.ok) {
             updateCartBadge(data.cart_count);
             if (jumlahBaru <= 0) {
@@ -170,6 +189,8 @@ document.addEventListener('click', async (e) => {
             }
             updateGrandTotalDisplay(data.grand_total);
             if (data.cart_count === 0) renderDynamicEmptyCart();
+        } else {
+            showToast(data.message ?? 'Gagal memperbarui jumlah.', 'error');
         }
     } finally {
         delete btn.dataset.loading;
@@ -198,6 +219,10 @@ document.addEventListener('click', async (e) => {
             body: JSON.stringify({ id_menu: idMenu, jumlah: jumlahBaru }),
         });
         const data = await res.json();
+
+        if (handleContextRedirect(res, data)) {
+            return;
+        }
 
         if (data.ok) {
             updateCartBadge(data.cart_count);
@@ -232,6 +257,10 @@ document.addEventListener('click', async (e) => {
         });
         const data = await res.json();
 
+        if (handleContextRedirect(res, data)) {
+            return;
+        }
+
         if (data.ok) {
             updateCartBadge(data.cart_count);
             document.querySelector(`.cart-item-row[data-menu-id="${idMenu}"]`)?.remove();
@@ -240,6 +269,8 @@ document.addEventListener('click', async (e) => {
             if (data.is_empty) {
                 renderDynamicEmptyCart();
             }
+        } else {
+            showToast(data.message ?? 'Gagal menghapus item.', 'error');
         }
     } finally {
         delete btn.dataset.loading;

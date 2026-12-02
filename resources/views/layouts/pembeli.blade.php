@@ -39,12 +39,19 @@
                 </div>
 
                 {{-- Center: Wordmark Logo "KuponGo" Terpusat Seperti Semula --}}
+                @php
+                    $mejaContext = session(\App\Services\MejaQrService::SESSION_KEY);
+                    $nomorMeja = is_array($mejaContext) ? ($mejaContext['nomor_meja'] ?? null) : null;
+                    $namaPembeli = trim((string) session('nama_pembeli', ''));
+                    $cartCount = app(\App\Services\Pembeli\CartService::class)->totalUnit();
+                @endphp
+
                 <div class="flex-1 text-center min-w-0">
                     <a href="{{ route('pembeli.index') }}" class="inline-block py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-forest rounded">
                         <span class="text-xl font-extrabold tracking-tight text-brand-forest block leading-none font-sans">KuponGo</span>
-                        @if(session('nama_pembeli'))
+                        @if($namaPembeli !== '')
                             <span class="text-xs font-semibold text-ui-text block mt-1 truncate max-w-[200px] mx-auto">
-                                Hai, <span class="text-brand-forest font-bold">{{ session('nama_pembeli') }}</span> 👋
+                                Hai, <span class="text-brand-forest font-bold">{{ $namaPembeli }}</span>
                             </span>
                         @else
                             <span class="text-[10px] font-bold tracking-widest text-brand-gold uppercase block mt-1">Sentra Kuliner</span>
@@ -53,37 +60,34 @@
                 </div>
 
                 {{-- Right: Informasi Nomor Meja (jika ada) & Keranjang Belanja --}}
-                <div class="shrink-0 flex items-center gap-1.5">
-                    @php
-                        $nomorMeja = session('nomor_meja');
-                        $cartCount = app(\App\Services\Pembeli\CartService::class)->totalUnit();
-                    @endphp
-
-                    {{-- Informasi Nomor Meja (Hanya tampil jika identitas meja tervalidasi dan ada di session) --}}
+                <div class="shrink-0 flex items-center gap-1.5 min-w-[44px] justify-end">
+                    {{-- Informasi Nomor Meja (Hanya tampil jika konteks meja tervalidasi ada di session) --}}
                     @if($nomorMeja)
                         <span class="text-xs font-bold bg-brand-forest/10 text-brand-forest px-2.5 py-1 rounded-full border border-brand-forest/20 flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-brand-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M4 15h16"/><path d="M9 11v8"/><path d="M15 11v8"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-brand-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M4 15h16"/><path d="M9 11v8"/><path d="M15 11v8"/></svg>
                             Meja {{ $nomorMeja }}
                         </span>
                     @endif
 
-                    {{-- Tombol Keranjang (Touch Target Minimal 44x44px) --}}
-                    <a href="{{ route('pembeli.keranjang') }}"
-                       class="relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-brand-forest hover:bg-brand-forest/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-forest"
-                       aria-label="Keranjang belanja{{ $cartCount > 0 ? ', ' . $cartCount . ' item' : ' kosong' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-                            <line x1="3" y1="6" x2="21" y2="6"/>
-                            <path d="M16 10a4 4 0 0 1-8 0"/>
-                        </svg>
+                    @if(!\Illuminate\Support\Facades\View::hasSection('hide_nav'))
+                        {{-- Tombol Keranjang (Touch Target Minimal 44x44px) --}}
+                        <a href="{{ route('pembeli.keranjang') }}"
+                           class="relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-brand-forest hover:bg-brand-forest/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-forest"
+                           aria-label="Keranjang belanja{{ $cartCount > 0 ? ', ' . $cartCount . ' item' : ' kosong' }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                                <line x1="3" y1="6" x2="21" y2="6"/>
+                                <path d="M16 10a4 4 0 0 1-8 0"/>
+                            </svg>
 
-                        {{-- Badge Keranjang --}}
-                        <span id="cart-badge"
-                              class="{{ $cartCount > 0 ? '' : 'hidden' }} absolute top-1 right-1 min-w-[20px] h-[20px] px-1 bg-brand-forest text-white text-[11px] font-extrabold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-sm"
-                              aria-hidden="true">
-                            {{ $cartCount > 99 ? '99+' : $cartCount }}
-                        </span>
-                    </a>
+                            {{-- Badge Keranjang --}}
+                            <span id="cart-badge"
+                                  class="{{ $cartCount > 0 ? '' : 'hidden' }} absolute top-1 right-1 min-w-[20px] h-[20px] px-1 bg-brand-forest text-white text-[11px] font-extrabold rounded-full flex items-center justify-center border-2 border-white leading-none shadow-sm"
+                                  aria-hidden="true">
+                                {{ $cartCount > 99 ? '99+' : $cartCount }}
+                            </span>
+                        </a>
+                    @endif
                 </div>
 
             </div>
@@ -117,10 +121,11 @@
         {{-- ============================================================ --}}
         {{-- Main Page Content (pb-32 agar konten tidak tertutup bottom nav) --}}
         {{-- ============================================================ --}}
-        <main class="flex-1 px-4 py-4 pb-32">
+        <main class="flex-1 px-4 py-4 {{ \Illuminate\Support\Facades\View::hasSection('hide_nav') ? 'pb-10' : 'pb-32' }}">
             @yield('content')
         </main>
 
+        @if(!\Illuminate\Support\Facades\View::hasSection('hide_nav'))
         {{-- ============================================================ --}}
         {{-- Bottom Navigation Bar (Mobile Reference Style)               --}}
         {{-- ============================================================ --}}
@@ -188,6 +193,7 @@
 
             </div>
         </nav>
+        @endif
 
         {{-- ============================================================ --}}
         {{-- Modal Info Status Pesanan                                    --}}

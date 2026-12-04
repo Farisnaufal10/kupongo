@@ -7,6 +7,7 @@ use App\Http\Controllers\Pengelola\DashboardController as PengelolaDashboardCont
 use App\Http\Controllers\Pengelola\MejaController as PengelolaMejaController;
 use App\Http\Controllers\Pengelola\TenantController as PengelolaTenantController;
 use App\Http\Controllers\Tenant\DashboardController as TenantDashboardController;
+use App\Http\Controllers\Tenant\MenuController as TenantMenuController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -84,7 +85,6 @@ Route::prefix('pengelola')
 |--------------------------------------------------------------------------
 | Modul Tenant (Dilindungi auth + role:tenant + tenant.owner)
 |--------------------------------------------------------------------------
-| Route tambahan operasional Tenant akan ditambahkan oleh Anggota 2 di grup ini.
 */
 Route::prefix('tenant')
     ->name('tenant.')
@@ -92,6 +92,15 @@ Route::prefix('tenant')
     ->group(function () {
         Route::get('/dashboard', [TenantDashboardController::class, 'index'])
             ->name('dashboard');
+        Route::patch('/status-operasional', [TenantDashboardController::class, 'updateStatus'])->name('status');
+        Route::get('/pesanan', [TenantDashboardController::class, 'pesanan'])->name('pesanan');
+        Route::get('/riwayat-transaksi', [TenantDashboardController::class, 'riwayat'])->name('riwayat');
+
+        Route::resource('menu', TenantMenuController::class)->except('show')->parameters(['menu' => 'menu']);
+        Route::patch('/menu/{menu}/ketersediaan', [TenantMenuController::class, 'updateAvailability'])
+            ->whereNumber('menu')
+            ->name('menu.availability');
+
         Route::get('/profil/{tenant}', [TenantDashboardController::class, 'showProfil'])
             ->name('profil')
             ->whereNumber('tenant');

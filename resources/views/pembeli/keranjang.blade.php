@@ -205,13 +205,62 @@
                 </div>
             </div>
 
-            {{-- Informasi Alur Pembayaran / Checkout --}}
-            <div class="bg-brand-forest/5 border border-brand-forest/15 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-brand-forest">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 mt-0.5 text-brand-forest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                <p class="leading-relaxed text-xs">
-                    Pesanan akan diteruskan ke masing-masing stand kuliner. Pembayaran menggunakan QRIS atau Tunai diproses pada tahap checkout (Sprint 3+ Anggota 4).
-                </p>
-            </div>
+            {{-- Form Checkout Pembeli (Modul 4) --}}
+            <form method="POST" action="{{ route('order-payment.web.checkout') }}" id="form-checkout" class="bg-surface-default rounded-3xl border border-ui-border p-4 shadow-sm space-y-4">
+                @csrf
+                <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+
+                <div>
+                    <span class="block text-xs font-bold text-ui-text mb-2">Pilih Metode Pembayaran</span>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="metode_bayar" value="qris" class="peer sr-only" checked>
+                            <div class="min-h-[44px] rounded-xl border border-ui-border p-3 text-left transition-colors peer-checked:border-brand-forest peer-checked:bg-brand-forest/5">
+                                <span class="block text-xs font-bold text-ui-text">QRIS</span>
+                                <span class="block text-[11px] text-ui-muted">1× bayar semua stand</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="metode_bayar" value="tunai" class="peer sr-only">
+                            <div class="min-h-[44px] rounded-xl border border-ui-border p-3 text-left transition-colors peer-checked:border-brand-forest peer-checked:bg-brand-forest/5">
+                                <span class="block text-xs font-bold text-ui-text">Tunai</span>
+                                <span class="block text-[11px] text-ui-muted">Bayar di kasir tenant</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="checkout-no-hp" class="block text-xs font-semibold text-ui-text mb-1">
+                        Nomor WhatsApp <span class="font-normal text-ui-muted">(opsional)</span>
+                    </label>
+                    <input id="checkout-no-hp"
+                           type="text"
+                           name="nomor_hp_pembeli"
+                           maxlength="20"
+                           value="{{ old('nomor_hp_pembeli') }}"
+                           placeholder="Contoh: 081234567890"
+                           class="w-full min-h-[44px] rounded-xl border border-ui-border bg-white px-3 text-xs text-ui-text focus:border-brand-forest focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="checkout-catatan" class="block text-xs font-semibold text-ui-text mb-1">
+                        Catatan Pesanan <span class="font-normal text-ui-muted">(opsional)</span>
+                    </label>
+                    <textarea id="checkout-catatan"
+                              name="catatan"
+                              rows="2"
+                              maxlength="500"
+                              placeholder="Misal: antar bersamaan jika sudah siap"
+                              class="w-full rounded-xl border border-ui-border bg-white px-3 py-2 text-xs text-ui-text focus:border-brand-forest focus:outline-none">{{ old('catatan') }}</textarea>
+                </div>
+
+                <button type="submit"
+                        id="btn-submit-checkout"
+                        class="min-h-[44px] w-full rounded-xl bg-brand-forest hover:bg-brand-forest-hover text-white text-xs font-bold px-4 py-3 transition-colors flex items-center justify-center gap-2">
+                    <span>Buat Pesanan &amp; Lanjut Bayar</span>
+                </button>
+            </form>
 
             {{-- Tombol Kosongkan Keranjang --}}
             <div class="flex justify-center pt-1 pb-4">

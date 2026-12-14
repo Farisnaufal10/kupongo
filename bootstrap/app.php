@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsurePembeliContext;
 use App\Http\Middleware\EnsureTenantOwnership;
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\VerifyQrisWebhookSignature;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
             'tenant.owner' => EnsureTenantOwnership::class,
             'pembeli.context' => EnsurePembeliContext::class,
+            'qris.webhook' => VerifyQrisWebhookSignature::class,
+        ]);
+
+        $middleware->validateCsrfTokens(except: [
+            'order-payment/webhooks/qris',
         ]);
 
         $middleware->redirectGuestsTo(fn (Request $request) => route('login'));

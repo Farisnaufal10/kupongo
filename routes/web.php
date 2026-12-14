@@ -151,3 +151,5 @@ Route::middleware('pembeli.context')->group(function () {
         Route::delete('/', [CartController::class, 'kosongkan'])->name('keranjang.kosongkan');
     });
 });
+
+require __DIR__.'/order_payment.php';

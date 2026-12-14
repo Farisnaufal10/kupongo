@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\SubOrder;
 use App\Models\Tenant;
+use App\Services\OrderPayment\CashPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -36,21 +38,35 @@ class DashboardController extends Controller
         return response()->json(['message' => 'Status operasional toko berhasil disimpan.']);
     }
 
-    public function pesanan(Request $request): View
+    public function pesanan(Request $request, CashPaymentService $cashPaymentService): View
     {
-        return view('tenant.placeholder', [
-            'tenant' => $request->attributes->get('current_tenant'),
-            'title' => 'Pesanan',
-            'description' => 'Pesanan akan muncul setelah modul pemesanan terhubung.',
+        /** @var Tenant $tenant */
+        $tenant = $request->attributes->get('current_tenant');
+        $subOrders = $cashPaymentService->getTenantPaymentQueue((int) $tenant->id_tenant);
+
+        return view('tenant.pesanan', [
+            'tenant' => $tenant,
+            'subOrders' => $subOrders,
         ]);
     }
 
     public function riwayat(Request $request): View
     {
-        return view('tenant.placeholder', [
-            'tenant' => $request->attributes->get('current_tenant'),
-            'title' => 'Riwayat Transaksi',
-            'description' => 'Riwayat akan tersedia setelah modul pembayaran terhubung.',
+        /** @var Tenant $tenant */
+        $tenant = $request->attributes->get('current_tenant');
+
+        $riwayat = SubOrder::query()
+            ->where('id_tenant', $tenant->id_tenant)
+            ->where('status_pembayaran', SubOrder::STATUS_PEMBAYARAN_SUDAH)
+            ->with(['order.meja'])
+            ->orderByDesc('id_suborder')
+            ->get();
+
+        return view('tenant.riwayat', [
+            'tenant' => $tenant,
+            'riwayat' => $riwayat,
+            'totalTransaksiLunas' => $riwayat->count(),
+            'totalOmzet' => (float) $riwayat->sum('subtotal'),
         ]);
     }
 }

@@ -209,17 +209,34 @@
                     </svg>
                 </div>
                 <h3 class="text-base font-bold text-ui-text mb-1">Status Pesanan</h3>
-                <p class="text-xs text-ui-muted leading-relaxed mb-5">
-                    Riwayat dan pelacakan pesanan akan otomatis aktif setelah Anda melakukan checkout di keranjang (integrasi Sprint 3+ Anggota 4).
-                </p>
-                <div class="space-y-2">
-                    <a href="{{ route('pembeli.keranjang') }}" class="min-h-[44px] flex items-center justify-center w-full py-2.5 px-4 bg-brand-forest hover:bg-brand-forest-hover text-white text-xs font-bold rounded-xl transition-colors">
-                        Lihat Keranjang Saya
-                    </a>
-                    <button type="button" id="btn-close-pesanan-modal" class="min-h-[44px] flex items-center justify-center w-full py-2.5 px-4 bg-ui-border/50 text-ui-text text-xs font-semibold rounded-xl hover:bg-ui-border transition-colors">
-                        Tutup
-                    </button>
-                </div>
+                @if(session('last_kode_order'))
+                    <p class="text-xs text-ui-muted leading-relaxed mb-5">
+                        Pesanan terakhir Anda (<strong class="text-brand-forest">{{ session('last_kode_order') }}</strong>) siap dilacak status pembayaran dan dapurnya.
+                    </p>
+                    <div class="space-y-2">
+                        <a href="{{ route('order-payment.web.order-status', ['kodeOrder' => session('last_kode_order')]) }}" class="min-h-[44px] flex items-center justify-center w-full py-2.5 px-4 bg-brand-forest hover:bg-brand-forest-hover text-white text-xs font-bold rounded-xl transition-colors">
+                            Lihat Status Pesanan
+                        </a>
+                        <a href="{{ route('pembeli.keranjang') }}" class="min-h-[44px] flex items-center justify-center w-full py-2.5 px-4 border border-brand-forest text-brand-forest text-xs font-bold rounded-xl hover:bg-brand-forest/5 transition-colors">
+                            Lihat Keranjang Saya
+                        </a>
+                        <button type="button" id="btn-close-pesanan-modal" class="min-h-[44px] flex items-center justify-center w-full py-2.5 px-4 bg-ui-border/50 text-ui-text text-xs font-semibold rounded-xl hover:bg-ui-border transition-colors">
+                            Tutup
+                        </button>
+                    </div>
+                @else
+                    <p class="text-xs text-ui-muted leading-relaxed mb-5">
+                        Riwayat dan pelacakan pesanan akan otomatis aktif setelah Anda melakukan checkout di keranjang.
+                    </p>
+                    <div class="space-y-2">
+                        <a href="{{ route('pembeli.keranjang') }}" class="min-h-[44px] flex items-center justify-center w-full py-2.5 px-4 bg-brand-forest hover:bg-brand-forest-hover text-white text-xs font-bold rounded-xl transition-colors">
+                            Lihat Keranjang Saya
+                        </a>
+                        <button type="button" id="btn-close-pesanan-modal" class="min-h-[44px] flex items-center justify-center w-full py-2.5 px-4 bg-ui-border/50 text-ui-text text-xs font-semibold rounded-xl hover:bg-ui-border transition-colors">
+                            Tutup
+                        </button>
+                    </div>
+                @endif
             </div>
         </div>
 

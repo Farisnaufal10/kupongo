@@ -19,6 +19,8 @@ class CartHttpTest extends TestCase
 {
     use DatabaseTransactions;
 
+    private Meja $currentMeja;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,13 +29,13 @@ class CartHttpTest extends TestCase
 
     private function masukSebagaiPembeli(string $namaPembeli = 'Siti Pembeli'): void
     {
-        $meja = Meja::create([
+        $this->currentMeja = Meja::create([
             'nomor_meja' => 'M-' . strtoupper(substr(uniqid(), -6)),
             'kapasitas'  => 4,
             'status'     => Meja::STATUS_TERSEDIA,
         ]);
 
-        $token = app(MejaQrService::class)->generateToken($meja);
+        $token = app(MejaQrService::class)->generateToken($this->currentMeja);
 
         $this->get(route('pembeli.meja', ['token' => $token]));
         $this->post(route('pembeli.identitas.store'), [
@@ -311,5 +313,170 @@ class CartHttpTest extends TestCase
         $tenant = $this->buatTenantBuka();
         $response = $this->get(route('pembeli.tenant', $tenant->id_tenant));
         $response->assertStatus(200);
+    }
+
+    // =========================================================================
+    // Validasi & Keamanan Lanjutan (Stage 2B)
+    // =========================================================================
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function tambah_item_saat_jumlah_sudah_99_mengembalikan_422(): void
+    {
+        $tenant = $this->buatTenantBuka();
+        $menu   = $this->buatMenu($tenant);
+
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $menu->id_menu])
+            ->assertStatus(200);
+        $this->patchJson(route('pembeli.keranjang.jumlah'), ['id_menu' => $menu->id_menu, 'jumlah' => 99])
+            ->assertStatus(200);
+
+        $response = $this->postJson(route('pembeli.keranjang.tambah'), [
+            'id_menu' => $menu->id_menu,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJson([
+                'ok'         => false,
+                'message'    => 'Jumlah maksimal per item adalah 99.',
+                'cart_count' => 99,
+            ]);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function catatan_lebih_dari_200_karakter_ditolak_dengan_422(): void
+    {
+        $tenant = $this->buatTenantBuka();
+        $menu   = $this->buatMenu($tenant);
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $menu->id_menu]);
+
+        $response = $this->patchJson(route('pembeli.keranjang.catatan'), [
+            'id_menu' => $menu->id_menu,
+            'catatan' => str_repeat('a', 201),
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['catatan']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function set_jumlah_negatif_ditolak_dengan_422(): void
+    {
+        $tenant = $this->buatTenantBuka();
+        $menu   = $this->buatMenu($tenant);
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $menu->id_menu]);
+
+        $response = $this->patchJson(route('pembeli.keranjang.jumlah'), [
+            'id_menu' => $menu->id_menu,
+            'jumlah'  => -1,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['jumlah']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function kosongkan_keranjang_via_json_mengembalikan_ok(): void
+    {
+        $tenant = $this->buatTenantBuka();
+        $menu   = $this->buatMenu($tenant);
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $menu->id_menu]);
+
+        $response = $this->deleteJson(route('pembeli.keranjang.kosongkan'));
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'ok'      => true,
+                'message' => 'Keranjang dikosongkan.',
+            ]);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function mutasi_keranjang_ditolak_saat_meja_dinonaktifkan(): void
+    {
+        $tenant = $this->buatTenantBuka();
+        $menu   = $this->buatMenu($tenant);
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $menu->id_menu])
+            ->assertStatus(200);
+
+        $this->currentMeja->update(['status' => Meja::STATUS_TIDAK_AKTIF]);
+
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $menu->id_menu])
+            ->assertStatus(403)
+            ->assertJson(['ok' => false])
+            ->assertJsonStructure(['ok', 'message', 'redirect_url']);
+
+        $this->patchJson(route('pembeli.keranjang.jumlah'), ['id_menu' => $menu->id_menu, 'jumlah' => 2])
+            ->assertStatus(403)
+            ->assertJson(['ok' => false]);
+
+        $this->patchJson(route('pembeli.keranjang.catatan'), ['id_menu' => $menu->id_menu, 'catatan' => 'pedas'])
+            ->assertStatus(403)
+            ->assertJson(['ok' => false]);
+
+        $this->deleteJson(route('pembeli.keranjang.hapus'), ['id_menu' => $menu->id_menu])
+            ->assertStatus(403)
+            ->assertJson(['ok' => false]);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function tambah_multi_jumlah_dan_catatan_dari_detail_menu_berhasil_dan_patuh_batas_99(): void
+    {
+        $tenant = $this->buatTenantBuka();
+        $menu   = $this->buatMenu($tenant);
+
+        // Tambah 3 unit + catatan dalam 1 request
+        $this->postJson(route('pembeli.keranjang.tambah'), [
+            'id_menu' => $menu->id_menu,
+            'jumlah'  => 3,
+            'catatan' => 'Sambal pisah',
+        ])->assertStatus(200)
+            ->assertJson([
+                'ok'         => true,
+                'cart_count' => 3,
+            ]);
+
+        $keranjang = session('keranjang');
+        $this->assertSame(3, $keranjang[$menu->id_menu]['jumlah']);
+        $this->assertSame('Sambal pisah', $keranjang[$menu->id_menu]['catatan']);
+
+        // Set ke 97, lalu tambah 5 -> harus ditolak 422 dan tetap 97
+        $this->patchJson(route('pembeli.keranjang.jumlah'), [
+            'id_menu' => $menu->id_menu,
+            'jumlah'  => 97,
+        ])->assertStatus(200);
+
+        $this->postJson(route('pembeli.keranjang.tambah'), [
+            'id_menu' => $menu->id_menu,
+            'jumlah'  => 5,
+        ])->assertStatus(422)
+            ->assertJson([
+                'ok'         => false,
+                'message'    => 'Jumlah maksimal per item adalah 99.',
+                'cart_count' => 97,
+            ]);
+
+        $this->assertSame(97, session('keranjang')[$menu->id_menu]['jumlah']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function tambah_multi_jumlah_ditolak_jika_menu_habis_atau_tenant_tutup(): void
+    {
+        $tenantBuka = $this->buatTenantBuka();
+        $menuHabis  = $this->buatMenu($tenantBuka, false);
+
+        $this->postJson(route('pembeli.keranjang.tambah'), [
+            'id_menu' => $menuHabis->id_menu,
+            'jumlah'  => 2,
+        ])->assertStatus(422)
+            ->assertJson(['ok' => false, 'cart_count' => 0]);
+
+        $tenantTutup = $this->buatTenantTutup();
+        $menuTutup   = $this->buatMenu($tenantTutup, true);
+
+        $this->postJson(route('pembeli.keranjang.tambah'), [
+            'id_menu' => $menuTutup->id_menu,
+            'jumlah'  => 2,
+        ])->assertStatus(422)
+            ->assertJson(['ok' => false, 'cart_count' => 0]);
     }
 }

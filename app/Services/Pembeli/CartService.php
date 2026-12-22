@@ -153,6 +153,10 @@ class CartService
         $keranjang = $this->all();
 
         if (isset($keranjang[$id_menu])) {
+            if ($keranjang[$id_menu]['jumlah'] >= 99) {
+                return ['ok' => false, 'message' => 'Jumlah maksimal per item adalah 99.'];
+            }
+
             $keranjang[$id_menu]['jumlah'] += 1;
             // Perbarui catatan jika dikirim ulang
             if ($catatan !== null) {

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Ilustrasi Soto Betawi D'Kupon">
+  <rect width="800" height="450" fill="#F8F7F2"/>
+  <circle cx="400" cy="225" r="150" fill="#C5A46D" opacity="0.18"/>
+  <ellipse cx="400" cy="364" rx="185" ry="14" fill="#202923" opacity="0.10"/>
+
+  <!-- Gerobak Soto Sederhana -->
+  <g stroke="#202923" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Atap Gerobak -->
+    <path d="M235 142 L262 98 H466 L493 142 Z" fill="#103B2C"/>
+    <line x1="252" y1="142" x2="476" y2="142" fill="none"/>
+    <!-- Tiang -->
+    <rect x="256" y="142" width="14" height="106" fill="#C5A46D"/>
+    <rect x="458" y="142" width="14" height="106" fill="#C5A46D"/>
+    <!-- Etalase Kaca & Panci Kuah -->
+    <rect x="270" y="156" width="92" height="92" fill="#FFFFFF"/>
+    <line x1="270" y1="202" x2="362" y2="202"/>
+    <path d="M388 214 H442 V248 H388 Z" fill="#C5A46D"/>
+    <path d="M382 214 H448" fill="none"/>
+    <!-- Meja & Badan Gerobak -->
+    <rect x="242" y="248" width="244" height="18" rx="4" fill="#C5A46D"/>
+    <rect x="254" y="266" width="220" height="72" rx="4" fill="#103B2C"/>
+    <rect x="274" y="282" width="104" height="40" rx="4" fill="#F8F7F2"/>
+    <!-- Pegangan Dorong -->
+    <path d="M242 260 H212 Q202 260 202 270 Q202 280 212 280 H254" fill="none"/>
+    <!-- Roda -->
+    <circle cx="308" cy="338" r="28" fill="#F8F7F2"/>
+    <circle cx="308" cy="338" r="9" fill="#C5A46D"/>
+    <circle cx="424" cy="346" r="18" fill="#F8F7F2"/>
+    <circle cx="424" cy="346" r="6" fill="#C5A46D"/>
+  </g>
+
+  <!-- Mangkuk Soto Utama (Foreground Kanan) -->
+  <g transform="translate(458, 224)" stroke="#202923" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Uap Hangat -->
+    <path d="M54 14 C48 2, 60 -6, 54 -18" fill="none" stroke="#C5A46D"/>
+    <path d="M84 10 C78 -2, 90 -10, 84 -22" fill="none" stroke="#C5A46D"/>
+    <!-- Kuah & Isi -->
+    <ellipse cx="72" cy="54" rx="68" ry="20" fill="#C5A46D"/>
+    <circle cx="52" cy="52" r="8" fill="#103B2C"/>
+    <circle cx="88" cy="50" r="9" fill="#F8F7F2"/>
+    <circle cx="72" cy="58" r="7" fill="#103B2C"/>
+    <!-- Mangkuk -->
+    <path d="M6 56 C6 118, 138 118, 138 56 Z" fill="#FFFFFF"/>
+    <path d="M40 106 H104 V120 H40 Z" fill="#103B2C"/>
+    <path d="M18 74 Q72 86 126 74" fill="none" stroke="#103B2C"/>
+  </g>
+</svg>

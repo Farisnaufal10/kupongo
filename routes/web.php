@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Pembeli\CartController;
 use App\Http\Controllers\Pembeli\PembeliController;
+use App\Http\Controllers\Pembeli\PesananController;
 use App\Http\Controllers\Pengelola\DashboardController as PengelolaDashboardController;
 use App\Http\Controllers\Pengelola\MejaController as PengelolaMejaController;
 use App\Http\Controllers\Pengelola\TenantController as PengelolaTenantController;
@@ -140,6 +141,9 @@ Route::middleware('pembeli.context')->group(function () {
         Route::get('/tenant/{id_tenant}', [PembeliController::class, 'showTenant'])
             ->name('tenant')
             ->whereNumber('id_tenant');
+        Route::get('/tenant/{id_tenant}/menu/{id_menu}', [PembeliController::class, 'showMenu'])
+            ->name('menu.detail')
+            ->whereNumber(['id_tenant', 'id_menu']);
     });
 
     Route::prefix('keranjang')->name('pembeli.')->group(function () {
@@ -149,6 +153,11 @@ Route::middleware('pembeli.context')->group(function () {
         Route::delete('/hapus', [CartController::class, 'hapus'])->name('keranjang.hapus');
         Route::patch('/catatan', [CartController::class, 'updateCatatan'])->name('keranjang.catatan');
         Route::delete('/', [CartController::class, 'kosongkan'])->name('keranjang.kosongkan');
+    });
+
+    Route::prefix('pesanan')->name('pembeli.')->group(function () {
+        Route::get('/', [PesananController::class, 'index'])->name('pesanan');
+        Route::get('/riwayat', [PesananController::class, 'riwayat'])->name('pesanan.riwayat');
     });
 });
 

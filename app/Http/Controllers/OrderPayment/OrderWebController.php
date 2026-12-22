@@ -5,12 +5,14 @@ namespace App\Http\Controllers\OrderPayment;
 use App\Exceptions\OrderPayment\OrderPaymentException;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\SubOrder;
 use App\Services\MejaQrService;
 use App\Services\OrderPayment\CheckoutService;
 use App\Services\OrderPayment\OrderStatusService;
 use App\Services\OrderPayment\QrisPaymentService;
 use App\Services\Pembeli\CartService;
 use App\Support\QrCodeSvgGenerator;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -79,7 +81,29 @@ class OrderWebController extends Controller
             }
 
             $kodeOrder = $result['order']['kode_order'];
-            $request->session()->put('last_kode_order', $kodeOrder);
+            $session = $request->session();
+            $orderCodes = $session->get('kupongo.pembeli_order_codes', []);
+            if (! is_array($orderCodes)) {
+                $orderCodes = [];
+            }
+
+            $normalizedCodes = [];
+            foreach ($orderCodes as $code) {
+                if (is_string($code)) {
+                    $trimmedCode = trim($code);
+                    if ($trimmedCode !== '' && ! in_array($trimmedCode, $normalizedCodes, true)) {
+                        $normalizedCodes[] = $trimmedCode;
+                    }
+                }
+            }
+
+            $trimmedKodeOrder = trim((string) $kodeOrder);
+            if ($trimmedKodeOrder !== '' && ! in_array($trimmedKodeOrder, $normalizedCodes, true)) {
+                $normalizedCodes[] = $trimmedKodeOrder;
+            }
+
+            $session->put('kupongo.pembeli_order_codes', $normalizedCodes);
+            $session->put('last_kode_order', $kodeOrder);
 
             return redirect()
                 ->route('order-payment.web.order-status', ['kodeOrder' => $kodeOrder])
@@ -93,33 +117,62 @@ class OrderWebController extends Controller
 
     public function showStatus(Request $request, string $kodeOrder): View|RedirectResponse
     {
+        if (! $this->orderBelongsToSession($request, $kodeOrder)) {
+            return redirect()
+                ->route('pembeli.pesanan')
+                ->with('error', 'Pesanan tidak ditemukan atau tidak termasuk dalam sesi Anda.');
+        }
+
         try {
             $order = $this->orderStatusService->getOrderStatusByCode($kodeOrder);
         } catch (OrderPaymentException $e) {
             return redirect()
-                ->route('pembeli.index')
+                ->route('pembeli.pesanan')
                 ->with('error', $e->getMessage());
         }
 
         $qrSvg = null;
-        if (! empty($order['qris']['qr_string'])) {
-            $qrSvg = QrCodeSvgGenerator::generate((string) $order['qris']['qr_string'], 220);
+        if (
+            ($order['metode_pembayaran'] ?? null) === Order::METODE_QRIS
+            && ($order['status_pembayaran'] ?? null) === Order::STATUS_MENUNGGU_PEMBAYARAN
+            && ! empty($order['qris']['qr_string'])
+        ) {
+            $generator = new QrCodeSvgGenerator();
+            $qrPayload = (string) $order['qris']['qr_string'];
+
+            try {
+                $qrSvg = $generator->renderSvg($qrPayload, 220);
+            } catch (\InvalidArgumentException) {
+                // QrCodeSvgGenerator v1–6 ECC-M mendukung maksimal 106 byte.
+                // Gunakan payload referensi ringkas agar QRIS sandbox tetap ter-render.
+                $fallbackPayload = sprintf(
+                    'KUPONGO|%s|%s|%s',
+                    $order['kode_order'],
+                    $order['qris']['transaction_id'] ?? $order['qris']['kode_payment'] ?? '',
+                    $order['total_harga']
+                );
+                $qrSvg = $generator->renderSvg($fallbackPayload, 220);
+            }
         }
 
         return view('pembeli.order-status', [
             'order' => $order,
             'qrSvg' => $qrSvg,
-            'canSimulateQris' => config('qris.driver', 'fake') === 'fake',
+            'canSimulateQris' => $this->isSandboxQrisAllowed(),
             'mejaContext' => $this->qrService->getSessionContext($request->session()),
             'namaPembeli' => $request->session()->get('nama_pembeli'),
             'cartCount' => $this->cartService->totalUnit(),
         ]);
     }
 
-    public function simulateQrisSuccess(string $kodeOrder): RedirectResponse
+    public function simulateQrisSuccess(Request $request, string $kodeOrder): RedirectResponse
     {
-        if (config('qris.driver', 'fake') !== 'fake') {
-            abort(403, 'Simulasi QRIS hanya tersedia pada mode sandbox lokal.');
+        if (! $this->isSandboxQrisAllowed()) {
+            abort(403, 'Simulasi QRIS hanya tersedia pada mode sandbox non-produksi.');
+        }
+
+        if (! $this->orderBelongsToSession($request, $kodeOrder)) {
+            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
         }
 
         try {
@@ -148,8 +201,12 @@ class OrderWebController extends Controller
         }
     }
 
-    public function retryQris(string $kodeOrder): RedirectResponse
+    public function retryQris(Request $request, string $kodeOrder): RedirectResponse
     {
+        if (! $this->orderBelongsToSession($request, $kodeOrder)) {
+            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+        }
+
         try {
             $this->qrisPaymentService->retryQrisTransaction($kodeOrder);
 
@@ -161,5 +218,113 @@ class OrderWebController extends Controller
                 ->route('order-payment.web.order-status', ['kodeOrder' => $kodeOrder])
                 ->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Endpoint JSON ringan untuk polling status pesanan otomatis di halaman Pembeli.
+     * Hanya mengembalikan ringkasan status non-sensitif milik session aktif.
+     */
+    public function statusJson(Request $request, string $kodeOrder): JsonResponse
+    {
+        if (! $this->orderBelongsToSession($request, $kodeOrder)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Pesanan tidak ditemukan atau tidak termasuk dalam sesi Anda.',
+            ], 403);
+        }
+
+        try {
+            $order = $this->orderStatusService->getOrderStatusByCode($kodeOrder);
+        } catch (OrderPaymentException $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => $e->getMessage(),
+            ], $e->getStatusCode());
+        }
+
+        $masterStatus = (string) ($order['status_pembayaran'] ?? Order::STATUS_MENUNGGU_PEMBAYARAN);
+        $subOrders = is_array($order['sub_orders'] ?? null) ? $order['sub_orders'] : [];
+
+        return response()->json([
+            'ok' => true,
+            'status_pembayaran' => $masterStatus,
+            'is_terminal' => $this->isOrderTerminal($masterStatus, $subOrders),
+            'sub_orders' => array_values(array_map(static function (array $sub): array {
+                return [
+                    'kode_suborder' => (string) ($sub['kode_suborder'] ?? ''),
+                    'status_pembayaran' => (string) ($sub['status_pembayaran'] ?? SubOrder::STATUS_PEMBAYARAN_MENUNGGU),
+                    'status_pesanan' => (string) ($sub['status_pesanan'] ?? SubOrder::STATUS_PESANAN_MENUNGGU),
+                    'waktu_selesai' => $sub['waktu_selesai'] ?? null,
+                ];
+            }, $subOrders)),
+        ]);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $subOrders
+     */
+    private function isOrderTerminal(string $masterStatus, array $subOrders): bool
+    {
+        if (in_array($masterStatus, [
+            Order::STATUS_DIBATALKAN,
+            Order::STATUS_KEDALUWARSA,
+        ], true)) {
+            return true;
+        }
+
+        if (in_array($masterStatus, [
+            Order::STATUS_MENUNGGU_PEMBAYARAN,
+            Order::STATUS_SEBAGIAN_DIBAYAR,
+        ], true)) {
+            return false;
+        }
+
+        if ($subOrders === []) {
+            return false;
+        }
+
+        foreach ($subOrders as $sub) {
+            $statusPesanan = (string) ($sub['status_pesanan'] ?? '');
+            if (! in_array($statusPesanan, [
+                SubOrder::STATUS_PESANAN_SELESAI,
+                SubOrder::STATUS_PESANAN_DIBATALKAN,
+            ], true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isSandboxQrisAllowed(): bool
+    {
+        return ! app()->isProduction() && config('qris.driver', 'fake') === 'fake';
+    }
+
+    private function orderBelongsToSession(Request $request, string $kodeOrder): bool
+    {
+        $target = trim($kodeOrder);
+        if ($target === '') {
+            return false;
+        }
+
+        $session = $request->session();
+        $lastKodeOrder = $session->get('last_kode_order');
+        if (is_string($lastKodeOrder) && trim($lastKodeOrder) === $target) {
+            return true;
+        }
+
+        $orderCodes = $session->get('kupongo.pembeli_order_codes', []);
+        if (! is_array($orderCodes)) {
+            return false;
+        }
+
+        foreach ($orderCodes as $code) {
+            if (is_string($code) && trim($code) === $target) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

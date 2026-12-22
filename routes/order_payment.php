@@ -49,14 +49,15 @@ Route::prefix('order-payment')->name('order-payment.')->group(function () {
 Route::middleware('pembeli.context')->group(function () {
     Route::post('/pembeli/checkout', [OrderWebController::class, 'checkout'])
         ->name('order-payment.web.checkout');
+    Route::get('/pembeli/pesanan/{kodeOrder}', [OrderWebController::class, 'showStatus'])
+        ->name('order-payment.web.order-status');
+    Route::get('/pembeli/pesanan/{kodeOrder}/status-json', [OrderWebController::class, 'statusJson'])
+        ->name('order-payment.web.order-status-json');
+    Route::post('/pembeli/pesanan/{kodeOrder}/qris/simulate-success', [OrderWebController::class, 'simulateQrisSuccess'])
+        ->name('order-payment.web.qris-simulate');
+    Route::post('/pembeli/pesanan/{kodeOrder}/qris/retry', [OrderWebController::class, 'retryQris'])
+        ->name('order-payment.web.qris-retry');
 });
-
-Route::get('/pembeli/pesanan/{kodeOrder}', [OrderWebController::class, 'showStatus'])
-    ->name('order-payment.web.order-status');
-Route::post('/pembeli/pesanan/{kodeOrder}/qris/simulate-success', [OrderWebController::class, 'simulateQrisSuccess'])
-    ->name('order-payment.web.qris-simulate');
-Route::post('/pembeli/pesanan/{kodeOrder}/qris/retry', [OrderWebController::class, 'retryQris'])
-    ->name('order-payment.web.qris-retry');
 
 Route::prefix('tenant')
     ->middleware(['auth', 'role:tenant', 'tenant.owner'])

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Ilustrasi Martabak Manis 88">
+  <rect width="800" height="450" fill="#F8F7F2"/>
+  <circle cx="400" cy="225" r="150" fill="#C5A46D" opacity="0.18"/>
+  <ellipse cx="400" cy="364" rx="195" ry="16" fill="#202923" opacity="0.10"/>
+
+  <g stroke="#202923" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Talenan / Papan Kayu -->
+    <polygon points="200,322 330,248 600,296 470,372" fill="#FFFFFF"/>
+    <polygon points="200,322 470,372 470,384 200,334" fill="#C5A46D"/>
+    <polygon points="470,372 600,296 600,308 470,384" fill="#103B2C"/>
+
+    <!-- Potongan Martabak Kiri Belakang -->
+    <g transform="translate(-74, -22)">
+      <polygon points="312,232 396,192 456,220 372,262" fill="#C5A46D"/>
+      <polygon points="312,232 372,262 372,282 312,252" fill="#F8F7F2"/>
+      <polygon points="312,252 372,282 372,300 312,270" fill="#103B2C"/>
+      <polygon points="312,270 372,300 372,316 312,286" fill="#C5A46D"/>
+      <polygon points="372,262 456,220 456,238 372,282" fill="#F8F7F2"/>
+      <polygon points="372,282 456,238 456,256 372,300" fill="#103B2C"/>
+      <polygon points="372,300 456,256 456,272 372,316" fill="#C5A46D"/>
+    </g>
+
+    <!-- Potongan Martabak Kanan Belakang -->
+    <g transform="translate(86, -10)">
+      <polygon points="326,232 406,194 466,222 386,260" fill="#C5A46D"/>
+      <polygon points="326,232 386,260 386,278 326,250" fill="#F8F7F2"/>
+      <polygon points="326,250 386,278 386,296 326,268" fill="#103B2C"/>
+      <polygon points="326,268 386,296 386,312 326,284" fill="#C5A46D"/>
+      <polygon points="386,260 466,222 466,240 386,278" fill="#F8F7F2"/>
+      <polygon points="386,278 466,240 466,258 386,296" fill="#103B2C"/>
+      <polygon points="386,296 466,258 466,274 386,312" fill="#C5A46D"/>
+    </g>
+
+    <!-- Potongan Martabak Depan Bawah (Utama) -->
+    <g transform="translate(0, 26)">
+      <!-- Kulit Atas -->
+      <polygon points="316,236 404,196 474,228 386,270" fill="#C5A46D"/>
+      <!-- Adonan Sarang Atas -->
+      <polygon points="316,236 386,270 386,288 316,254" fill="#F8F7F2"/>
+      <polygon points="386,270 474,228 474,246 386,288" fill="#F8F7F2"/>
+      <!-- Isian Meses Cokelat Tebal -->
+      <polygon points="316,254 386,288 386,308 316,274" fill="#103B2C"/>
+      <polygon points="386,288 474,246 474,266 386,308" fill="#103B2C"/>
+      <!-- Adonan Bawah -->
+      <polygon points="316,274 386,308 386,326 316,292" fill="#C5A46D"/>
+      <polygon points="386,308 474,266 474,284 386,326" fill="#C5A46D"/>
+      <!-- Garis Serat Sarang Martabak -->
+      <g stroke="#202923" stroke-width="2.2" opacity="0.55">
+        <line x1="334" y1="246" x2="334" y2="260"/><line x1="354" y1="256" x2="354" y2="270"/><line x1="372" y1="265" x2="372" y2="279"/>
+        <line x1="404" y1="263" x2="404" y2="277"/><line x1="428" y1="252" x2="428" y2="266"/><line x1="452" y1="240" x2="452" y2="254"/>
+      </g>
+      <!-- Tekstur Meses Cokelat -->
+      <g stroke="#F8F7F2" stroke-width="2.5">
+        <line x1="334" y1="270" x2="342" y2="276"/><line x1="360" y1="282" x2="368" y2="288"/>
+        <line x1="404" y1="288" x2="414" y2="282"/><line x1="436" y1="272" x2="446" y2="266"/>
+      </g>
+    </g>
+
+    <!-- Potongan Martabak Bertumpuk di Atas (Miring Seperti Foto Referensi) -->
+    <g transform="translate(8, -70) rotate(5 400 220)">
+      <!-- Kulit Atas -->
+      <polygon points="326,184 416,148 486,180 396,218" fill="#C5A46D"/>
+      <!-- Adonan Sarang Atas -->
+      <polygon points="326,184 396,218 396,238 326,204" fill="#F8F7F2"/>
+      <polygon points="396,218 486,180 486,200 396,238" fill="#F8F7F2"/>
+      <!-- Isian Meses Cokelat Tebal -->
+      <polygon points="326,204 396,238 396,258 326,224" fill="#103B2C"/>
+      <polygon points="396,238 486,200 486,220 396,258" fill="#103B2C"/>
+      <!-- Adonan Bawah -->
+      <polygon points="326,224 396,258 396,274 326,240" fill="#C5A46D"/>
+      <polygon points="396,258 486,220 486,236 396,274" fill="#C5A46D"/>
+      <!-- Garis Serat Sarang Martabak -->
+      <g stroke="#202923" stroke-width="2.2" opacity="0.55">
+        <line x1="344" y1="194" x2="344" y2="210"/><line x1="364" y1="204" x2="364" y2="220"/><line x1="382" y1="213" x2="382" y2="229"/>
+        <line x1="416" y1="211" x2="416" y2="227"/><line x1="440" y1="200" x2="440" y2="216"/><line x1="464" y1="190" x2="464" y2="206"/>
+      </g>
+      <!-- Tekstur Meses Cokelat -->
+      <g stroke="#F8F7F2" stroke-width="2.5">
+        <line x1="344" y1="220" x2="352" y2="226"/><line x1="370" y1="232" x2="378" y2="238"/>
+        <line x1="414" y1="238" x2="424" y2="232"/><line x1="448" y1="222" x2="458" y2="216"/>
+      </g>
+    </g>
+  </g>
+</svg>

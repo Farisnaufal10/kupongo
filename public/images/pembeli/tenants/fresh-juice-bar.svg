@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Ilustrasi Fresh Juice Bar">
+  <rect width="800" height="450" fill="#F8F7F2"/>
+  <circle cx="400" cy="225" r="150" fill="#C5A46D" opacity="0.18"/>
+  <ellipse cx="400" cy="356" rx="175" ry="16" fill="#202923" opacity="0.10"/>
+
+  <g stroke="#202923" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Buah Mangga / Jeruk di Belakang Kiri -->
+    <circle cx="316" cy="276" r="52" fill="#C5A46D"/>
+    <path d="M316 224 C324 202, 346 198, 352 214 C338 226, 326 228, 316 224 Z" fill="#103B2C"/>
+
+    <!-- Gelas Jus Utama -->
+    <path d="M432 132 L454 68 L480 62" fill="none" stroke="#103B2C" stroke-width="5.5"/>
+    <polygon points="348,132 464,132 446,326 366,326" fill="#FFFFFF"/>
+    <polygon points="355,180 457,180 446,326 366,326" fill="#C5A46D"/>
+    <!-- Irisan Jeruk di Bibir Gelas -->
+    <circle cx="458" cy="136" r="28" fill="#103B2C"/>
+    <circle cx="458" cy="136" r="18" fill="#F8F7F2"/>
+
+    <!-- Buah Alpukat / Stroberi di Kanan Depan -->
+    <path d="M482 292 C482 252, 534 252, 534 292 C534 324, 514 338, 508 338 C502 338, 482 324, 482 292 Z" fill="#103B2C"/>
+    <circle cx="508" cy="296" r="14" fill="#C5A46D"/>
+    <path d="M494 256 L508 242 L522 256" fill="#C5A46D"/>
+  </g>
+</svg>

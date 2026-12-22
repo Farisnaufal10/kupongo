@@ -164,8 +164,16 @@ class PembeliController extends Controller
     public function index(Request $request)
     {
         $search = trim((string) $request->query('q', ''));
+        $kategori = strtolower(trim((string) $request->query('kategori', 'semua')));
+        if (! in_array($kategori, ['semua', 'makanan', 'minuman'], true)) {
+            $kategori = 'semua';
+        }
 
         $tenantsQuery = Tenant::where('is_active', true)
+            ->with(['menus' => function ($query) {
+                $query->where('is_active', true)
+                    ->select('id_menu', 'id_tenant', 'nama_menu', 'kategori');
+            }])
             ->withCount(['menus as menu_tersedia_count' => function ($query) {
                 $query->where('is_active', true)->where('is_tersedia', true);
             }])
@@ -181,24 +189,16 @@ class PembeliController extends Controller
             });
         }
 
-        $tenants = $tenantsQuery->get();
-
-        // Menu pilihan / populer dari tenant yang aktif
-        $menusQuery = Menu::where('is_active', true)
-            ->whereHas('tenant', function ($tq) {
-                $tq->where('is_active', true);
-            })
-            ->with('tenant')
-            ->orderByRaw('is_tersedia DESC')
-            ->orderBy('nama_menu');
-
-        if ($search !== '') {
-            $menusQuery->where('nama_menu', 'like', "%{$search}%");
+        if ($kategori !== 'semua') {
+            $tenantsQuery->whereHas('menus', function ($mq) use ($kategori) {
+                $mq->where('is_active', true)
+                   ->whereRaw('LOWER(TRIM(kategori)) = ?', [$kategori]);
+            });
         }
 
-        $featuredMenus = $menusQuery->limit(8)->get();
+        $tenants = $tenantsQuery->get();
 
-        return view('pembeli.index', compact('tenants', 'featuredMenus', 'search'));
+        return view('pembeli.index', compact('tenants', 'search', 'kategori'));
     }
 
     /**
@@ -228,5 +228,32 @@ class PembeliController extends Controller
         $tenantBuka = $tenant->isBuka();
 
         return view('pembeli.tenant', compact('tenant', 'menus', 'tenantBuka', 'search'));
+    }
+
+    /**
+     * Tampilkan halaman Detail Menu khusus dalam konteks Tenant pemiliknya.
+     *
+     * Menu dari tenant lain atau menu/tenant tidak aktif mengembalikan 404.
+     */
+    public function showMenu(int $id_tenant, int $id_menu, Request $request): View
+    {
+        $tenant = Tenant::where('id_tenant', $id_tenant)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $menu = $tenant->menus()
+            ->where('id_menu', $id_menu)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $tenantBuka = $tenant->isBuka();
+        $bisaDipesan = $tenantBuka && $menu->is_tersedia;
+
+        $searchQuery = trim((string) $request->query('q', ''));
+        $backUrl = $searchQuery !== ''
+            ? route('pembeli.tenant', ['id_tenant' => $tenant->id_tenant, 'q' => $searchQuery])
+            : route('pembeli.tenant', $tenant->id_tenant);
+
+        return view('pembeli.menu-detail', compact('tenant', 'menu', 'tenantBuka', 'bisaDipesan', 'backUrl'));
     }
 }

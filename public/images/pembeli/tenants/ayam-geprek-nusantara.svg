@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Ilustrasi Ayam Geprek Nusantara">
+  <rect width="800" height="450" fill="#F8F7F2"/>
+  <circle cx="400" cy="225" r="150" fill="#C5A46D" opacity="0.18"/>
+  <ellipse cx="400" cy="364" rx="185" ry="16" fill="#202923" opacity="0.10"/>
+
+  <g stroke="#202923" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cobek Batu -->
+    <path d="M236 270 C236 346, 564 346, 564 270 L548 244 H252 Z" fill="#103B2C"/>
+    <ellipse cx="400" cy="248" rx="160" ry="44" fill="#F8F7F2"/>
+    <ellipse cx="400" cy="248" rx="134" ry="32" fill="#E6E1D3"/>
+
+    <!-- Sambal Geprek di Dalam Cobek -->
+    <path d="M286 250 C316 232, 484 232, 514 250 C486 270, 314 270, 286 250 Z" fill="#103B2C"/>
+
+    <!-- Potongan Ayam Crispy Kiri Belakang (Outline Tepung Keriting) -->
+    <path d="M294 226
+             L288 214 L298 202 L294 188 L308 178 L314 164 L330 164
+             L342 152 L358 158 L374 152 L386 164 L398 174 L394 190
+             L402 204 L394 220 L376 232 L352 238 L322 238 L304 234 Z"
+          fill="#C5A46D"/>
+    <!-- Highlight Flake Tepung Crispy -->
+    <path d="M312 188 L324 180 L334 188 M322 212 L338 204 L350 214" fill="none" stroke="#F8F7F2" stroke-width="3"/>
+
+    <!-- Potongan Ayam Crispy Kanan (Paha Atas / Dada Keriting) -->
+    <path d="M404 228
+             L402 212 L412 198 L408 182 L422 170 L428 154 L446 152
+             L460 142 L478 150 L494 148 L508 162 L520 176 L516 194
+             L524 210 L514 226 L496 238 L466 244 L432 244 L412 238 Z"
+          fill="#C5A46D"/>
+    <!-- Detail Crispy Flakes Kanan -->
+    <path d="M436 176 L450 166 L464 176 M454 202 L470 192 L486 202 M432 224 L452 216 L468 226" fill="none" stroke="#F8F7F2" stroke-width="3"/>
+    <path d="M476 172 L490 166 L498 178" fill="none" stroke="#202923" stroke-width="3"/>
+
+    <!-- Paha Ayam Goreng Tepung Crispy Utama (Depan Tengah, Outline Tepung Keriting + Tulang Jelas) -->
+    <!-- Tulang Ujung Paha di Atas Kanan -->
+    <path d="M410 132 L434 100 C432 88, 444 80, 452 90 C464 90, 468 104, 456 112 L432 146 Z" fill="#F8F7F2"/>
+    <!-- Daging Paha Ayam dengan Tepung Crispy Keriting Bergelombang -->
+    <path d="M342 238
+             L334 222 L342 206 L336 190 L350 178 L354 162 L368 154
+             L376 138 L392 132 L404 122 L422 126 L436 136 L438 152
+             L448 166 L442 182 L450 198 L440 216 L428 232 L408 244
+             L382 250 L358 248 Z"
+          fill="#C5A46D"/>
+    <!-- Flake Kerenyahan Tepung pada Paha Utama -->
+    <path d="M364 186 L378 176 L392 186 M360 214 L378 204 L396 214 M394 156 L408 148 L420 158 M380 234 L400 226 L416 234" fill="none" stroke="#F8F7F2" stroke-width="3"/>
+    <path d="M406 184 L420 176 L430 188 M352 198 L362 192" fill="none" stroke="#202923" stroke-width="3"/>
+
+    <!-- Remah Tepung Crispy di Cobek -->
+    <circle cx="326" cy="256" r="4" fill="#C5A46D" stroke-width="2.5"/>
+    <circle cx="468" cy="258" r="4.5" fill="#C5A46D" stroke-width="2.5"/>
+    <circle cx="394" cy="262" r="3.5" fill="#C5A46D" stroke-width="2.5"/>
+
+    <!-- Ulekan Berbaring Rapi di Sisi Bawah Kiri Cobek (Tidak Menabrak Badge BUKA) -->
+    <path d="M214 278 L272 256 C284 252, 294 264, 286 276 L230 302 C216 306, 204 290, 214 278 Z" fill="#C5A46D"/>
+  </g>
+</svg>

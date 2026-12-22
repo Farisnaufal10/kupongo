@@ -173,6 +173,40 @@ class CartServiceTest extends TestCase
         $this->assertSame('tidak pedas', $item['catatan']);
     }
 
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function tambah_item_berhasil_sampai_99_dan_ditolak_saat_melebihi_99(): void
+    {
+        $tenant = $this->buatTenantBuka('T-Max99');
+        $menu   = $this->buatMenu($tenant, true, 15000);
+
+        for ($i = 1; $i <= 99; $i++) {
+            $res = $this->cart->tambah($menu->id_menu);
+            $this->assertTrue($res['ok']);
+        }
+
+        $this->assertSame(99, $this->cart->all()[$menu->id_menu]['jumlah']);
+
+        // Penambahan ke-100 harus ditolak tanpa mengubah jumlah maupun struktur session
+        $rejected = $this->cart->tambah($menu->id_menu, 'catatan baru');
+
+        $this->assertFalse($rejected['ok']);
+        $this->assertSame('Jumlah maksimal per item adalah 99.', $rejected['message']);
+
+        $all = $this->cart->all();
+        $this->assertCount(1, $all);
+        $this->assertArrayHasKey($menu->id_menu, $all);
+
+        $item = $all[$menu->id_menu];
+        $this->assertSame(99, $item['jumlah']);
+        $this->assertSame($menu->id_menu, $item['id_menu']);
+        $this->assertSame($tenant->id_tenant, $item['id_tenant']);
+        $this->assertSame($tenant->nama_tenant, $item['nama_tenant']);
+        $this->assertSame($menu->nama_menu, $item['nama_menu']);
+        $this->assertSame(15000.0, $item['harga']);
+        $this->assertSame('', $item['catatan']);
+        $this->assertSame(99 * 15000.0, $this->cart->grandTotal());
+    }
+
     // =========================================================================
     // CartService — setJumlah / kurangi
     // =========================================================================

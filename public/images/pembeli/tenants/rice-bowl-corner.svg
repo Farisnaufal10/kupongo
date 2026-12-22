@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="Ilustrasi Rice Bowl Corner">
+  <rect width="800" height="450" fill="#F8F7F2"/>
+  <circle cx="400" cy="225" r="150" fill="#C5A46D" opacity="0.18"/>
+  <ellipse cx="400" cy="356" rx="175" ry="16" fill="#202923" opacity="0.10"/>
+
+  <g stroke="#202923" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Uap Hangat Sederhana -->
+    <path d="M352 108 C344 92, 360 80, 352 66" fill="none" stroke="#C5A46D"/>
+    <path d="M402 98 C394 82, 410 70, 402 56" fill="none" stroke="#C5A46D"/>
+
+    <!-- Bibir Belakang Mangkuk -->
+    <ellipse cx="400" cy="204" rx="164" ry="44" fill="#F8F7F2"/>
+
+    <!-- Gundukan Nasi Putih Hangat (Terlihat Jelas di Dasar & Sisi Kiri-Depan) -->
+    <path d="M254 204 C264 134, 536 134, 546 204 C510 226, 290 226, 254 204 Z" fill="#FFFFFF"/>
+    <!-- Tekstur Butir Nasi Ringan -->
+    <g stroke="#202923" stroke-width="2.2" opacity="0.45">
+      <path d="M290 198 Q298 192 306 198"/>
+      <path d="M332 210 Q342 204 352 210"/>
+      <path d="M396 214 Q406 208 416 214"/>
+    </g>
+
+    <!-- Potongan Daging / Ayam Teriyaki Berjajar (4 Irisan Jelas, Bukan Gumpalan) -->
+    <g fill="#C5A46D">
+      <rect x="292" y="156" width="38" height="44" rx="12" transform="rotate(-10 311 178)"/>
+      <rect x="324" y="148" width="38" height="46" rx="12" transform="rotate(-4 343 171)"/>
+      <rect x="358" y="146" width="38" height="46" rx="12" transform="rotate(3 377 169)"/>
+      <rect x="390" y="152" width="38" height="44" rx="12" transform="rotate(10 409 174)"/>
+    </g>
+    <!-- Taburan Wijen & Daun Bawang di Atas Daging -->
+    <circle cx="340" cy="166" r="5" fill="#103B2C" stroke-width="2.2"/>
+    <circle cx="384" cy="162" r="5" fill="#103B2C" stroke-width="2.2"/>
+    <circle cx="316" cy="176" r="2.5" fill="#F8F7F2" stroke="none"/>
+    <circle cx="364" cy="174" r="2.5" fill="#F8F7F2" stroke="none"/>
+
+    <!-- Sayuran Hijau di Kiri Belakang -->
+    <circle cx="284" cy="174" r="16" fill="#103B2C"/>
+    <circle cx="272" cy="188" r="14" fill="#103B2C"/>
+
+    <!-- Telur Mata Sapi di Sisi Kanan Atas Nasi -->
+    <path d="M412 178
+             C416 154, 448 144, 476 152
+             C502 158, 514 178, 504 198
+             C494 214, 462 216, 434 210
+             C416 206, 410 192, 412 178 Z"
+          fill="#FFFFFF"/>
+    <circle cx="460" cy="178" r="20" fill="#C5A46D"/>
+
+    <!-- Kaki Mangkuk (Menyatu Persis di Dasar Mangkuk, Tanpa Celah) -->
+    <path d="M332 308 H468 L458 334 H342 Z" fill="#C5A46D"/>
+
+    <!-- Badan Mangkuk Utama -->
+    <path d="M236 204 C236 320, 564 320, 564 204 Q400 244 236 204 Z" fill="#103B2C"/>
+    <!-- Garis Aksen Emas pada Badan Mangkuk -->
+    <path d="M266 242 Q400 272 534 242" fill="none" stroke="#C5A46D"/>
+  </g>
+</svg>

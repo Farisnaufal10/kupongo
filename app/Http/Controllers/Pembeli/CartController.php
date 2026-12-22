@@ -46,20 +46,39 @@ class CartController extends Controller
     // =========================================================================
 
     /**
-     * Tambahkan satu unit menu ke keranjang.
-     * Request: { id_menu: int, catatan?: string }
+     * Tambahkan satu atau beberapa unit menu ke keranjang.
+     * Request: { id_menu: int, jumlah?: int, catatan?: string }
      */
     public function tambah(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'id_menu' => ['required', 'integer', 'min:1'],
+            'jumlah'  => ['nullable', 'integer', 'min:1', 'max:99'],
             'catatan' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $result = $this->cart->tambah(
-            (int) $validated['id_menu'],
-            $validated['catatan'] ?? null
-        );
+        $idMenu = (int) $validated['id_menu'];
+        $jumlah = (int) ($validated['jumlah'] ?? 1);
+        $catatan = $validated['catatan'] ?? null;
+
+        $existingItem = $this->cart->all()[$idMenu] ?? null;
+        $existingQty = is_array($existingItem) ? (int) ($existingItem['jumlah'] ?? 0) : 0;
+
+        if ($jumlah > 1 && ($existingQty + $jumlah) > 99) {
+            return response()->json([
+                'ok'         => false,
+                'message'    => 'Jumlah maksimal per item adalah 99.',
+                'cart_count' => $this->cart->totalUnit(),
+            ], 422);
+        }
+
+        $result = ['ok' => true, 'message' => 'Menu ditambahkan ke keranjang.'];
+        for ($i = 0; $i < $jumlah; $i++) {
+            $result = $this->cart->tambah($idMenu, $i === 0 ? $catatan : null);
+            if (! $result['ok']) {
+                break;
+            }
+        }
 
         return response()->json([
             'ok'          => $result['ok'],

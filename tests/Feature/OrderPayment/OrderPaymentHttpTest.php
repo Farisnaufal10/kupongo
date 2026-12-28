@@ -451,13 +451,13 @@ class OrderPaymentHttpTest extends TestCase
     }
 
     #[Test]
-    public function simulasi_qris_diblokir_dan_tombol_disembunyikan_pada_environment_production(): void
+    public function simulasi_qris_nonaktif_secara_default_meskipun_driver_fake(): void
     {
         [$meja, , , $m1] = $this->setupFixture();
 
         $token = app(\App\Services\MejaQrService::class)->generateToken($meja);
         $this->get(route('pembeli.meja', ['token' => $token]))->assertRedirect(route('pembeli.identitas'));
-        $this->post(route('pembeli.identitas.store'), ['nama_pembeli' => 'Gita Prod'])
+        $this->post(route('pembeli.identitas.store'), ['nama_pembeli' => 'Gita Default'])
             ->assertRedirect(route('pembeli.index'));
 
         $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $m1->id_menu])->assertOk();
@@ -467,26 +467,90 @@ class OrderPaymentHttpTest extends TestCase
 
         $order = Order::latest('id_order')->firstOrFail();
 
-        // Driver tetap 'fake', tetapi environment diubah ke 'production'
+        $this->assertFalse(config('qris.simulation_enabled'));
         config(['qris.driver' => 'fake']);
+
+        $this->get(route('order-payment.web.order-status', ['kodeOrder' => $order->kode_order]))
+            ->assertOk()
+            ->assertSee($order->kode_order)
+            ->assertDontSee('Simulasikan Pembayaran QRIS Berhasil');
+
+        $this->post(route('order-payment.web.qris-simulate', ['kodeOrder' => $order->kode_order]))
+            ->assertForbidden();
+
+        $this->assertSame(Order::STATUS_MENUNGGU_PEMBAYARAN, $order->fresh()->status_pembayaran);
+    }
+
+    #[Test]
+    public function simulasi_qris_aktif_saat_driver_fake_dan_simulation_enabled_true_termasuk_di_production(): void
+    {
+        [$meja, , , $m1] = $this->setupFixture();
+
+        $token = app(\App\Services\MejaQrService::class)->generateToken($meja);
+        $this->get(route('pembeli.meja', ['token' => $token]))->assertRedirect(route('pembeli.identitas'));
+        $this->post(route('pembeli.identitas.store'), ['nama_pembeli' => 'Gita Simulasi'])
+            ->assertRedirect(route('pembeli.index'));
+
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $m1->id_menu])->assertOk();
+        $this->post(route('order-payment.web.checkout'), [
+            'metode_bayar' => Order::METODE_QRIS,
+        ])->assertRedirect();
+
+        $order = Order::latest('id_order')->firstOrFail();
+
+        config([
+            'qris.driver' => 'fake',
+            'qris.simulation_enabled' => true,
+        ]);
         $this->app->detectEnvironment(fn () => 'production');
 
         try {
-            // Tombol simulasi tidak boleh dirender
             $this->get(route('order-payment.web.order-status', ['kodeOrder' => $order->kode_order]))
                 ->assertOk()
                 ->assertSee($order->kode_order)
-                ->assertDontSee('Simulasikan Pembayaran QRIS Berhasil');
+                ->assertSee('Simulasikan Pembayaran QRIS Berhasil');
 
-            // Endpoint simulasi harus mengembalikan HTTP 403 (sertakan CSRF token karena CSRF aktif di env production)
             $this->post(route('order-payment.web.qris-simulate', ['kodeOrder' => $order->kode_order]), [
                 '_token' => session()->token(),
-            ])->assertForbidden();
+            ])->assertRedirect(route('order-payment.web.order-status', ['kodeOrder' => $order->kode_order]));
 
-            $this->assertSame(Order::STATUS_MENUNGGU_PEMBAYARAN, $order->fresh()->status_pembayaran);
+            $this->assertSame(Order::STATUS_SUDAH_DIBAYAR, $order->fresh()->status_pembayaran);
         } finally {
             $this->app->detectEnvironment(fn () => 'testing');
         }
+    }
+
+    #[Test]
+    public function simulasi_qris_nonaktif_jika_driver_bukan_fake_meskipun_simulation_enabled_true(): void
+    {
+        [$meja, , , $m1] = $this->setupFixture();
+
+        $token = app(\App\Services\MejaQrService::class)->generateToken($meja);
+        $this->get(route('pembeli.meja', ['token' => $token]))->assertRedirect(route('pembeli.identitas'));
+        $this->post(route('pembeli.identitas.store'), ['nama_pembeli' => 'Gita NonFake'])
+            ->assertRedirect(route('pembeli.index'));
+
+        $this->postJson(route('pembeli.keranjang.tambah'), ['id_menu' => $m1->id_menu])->assertOk();
+        $this->post(route('order-payment.web.checkout'), [
+            'metode_bayar' => Order::METODE_QRIS,
+        ])->assertRedirect();
+
+        $order = Order::latest('id_order')->firstOrFail();
+
+        config([
+            'qris.driver' => 'midtrans',
+            'qris.simulation_enabled' => true,
+        ]);
+
+        $this->get(route('order-payment.web.order-status', ['kodeOrder' => $order->kode_order]))
+            ->assertOk()
+            ->assertSee($order->kode_order)
+            ->assertDontSee('Simulasikan Pembayaran QRIS Berhasil');
+
+        $this->post(route('order-payment.web.qris-simulate', ['kodeOrder' => $order->kode_order]))
+            ->assertForbidden();
+
+        $this->assertSame(Order::STATUS_MENUNGGU_PEMBAYARAN, $order->fresh()->status_pembayaran);
     }
 
     #[Test]

@@ -13,6 +13,8 @@ return [
 
     'driver' => env('QRIS_DRIVER', 'fake'),
 
+    'simulation_enabled' => filter_var(env('QRIS_SIMULATION_ENABLED', false), FILTER_VALIDATE_BOOL),
+
     'merchant_name' => env('QRIS_MERCHANT_NAME', "Sentra Kuliner D'Kupon"),
 
     'expiry_minutes' => (int) env('QRIS_EXPIRY_MINUTES', 15),

@@ -168,7 +168,7 @@ class OrderWebController extends Controller
     public function simulateQrisSuccess(Request $request, string $kodeOrder): RedirectResponse
     {
         if (! $this->isSandboxQrisAllowed()) {
-            abort(403, 'Simulasi QRIS hanya tersedia pada mode sandbox non-produksi.');
+            abort(403, 'Simulasi QRIS tidak diaktifkan.');
         }
 
         if (! $this->orderBelongsToSession($request, $kodeOrder)) {
@@ -298,7 +298,8 @@ class OrderWebController extends Controller
 
     private function isSandboxQrisAllowed(): bool
     {
-        return ! app()->isProduction() && config('qris.driver', 'fake') === 'fake';
+        return config('qris.driver', 'fake') === 'fake'
+            && config('qris.simulation_enabled', false) === true;
     }
 
     private function orderBelongsToSession(Request $request, string $kodeOrder): bool

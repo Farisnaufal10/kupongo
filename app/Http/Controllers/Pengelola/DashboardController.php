@@ -67,7 +67,7 @@ class DashboardController extends Controller
         $jumlahTenantBuka = Tenant::where('is_active', true)
             ->where('status_operasional', Tenant::STATUS_OPERASIONAL_BUKA)
             ->count();
-        $jumlahMejaAktif = Meja::where('status', '!=', Meja::STATUS_TIDAK_AKTIF)->count();
+        $jumlahMejaAktif = Meja::where('status', Meja::STATUS_AKTIF)->count();
 
         // 4. Rekap Penjualan per Tenant (hanya sub_orders 'sudah_dibayar')
         $salesByTenantQuery = DB::table('sub_orders')

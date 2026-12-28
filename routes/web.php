@@ -119,6 +119,9 @@ Route::prefix('tenant')
 Route::get('/scan-qr', [PembeliController::class, 'scanInfo'])
     ->name('pembeli.scan-info');
 
+Route::get('/meja-tidak-tersedia', [PembeliController::class, 'mejaTidakTersedia'])
+    ->name('pembeli.meja-tidak-tersedia');
+
 Route::get('/meja', function () {
     return redirect()
         ->route('pembeli.scan-info')

@@ -10,8 +10,7 @@ class Meja extends Model
 {
     use HasFactory;
 
-    public const STATUS_TERSEDIA = 'tersedia';
-    public const STATUS_TERISI = 'terisi';
+    public const STATUS_AKTIF = 'aktif';
     public const STATUS_TIDAK_AKTIF = 'tidak_aktif';
 
     protected $table = 'meja';

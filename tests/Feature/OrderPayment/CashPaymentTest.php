@@ -26,7 +26,7 @@ class CashPaymentTest extends TestCase
         $meja = Meja::create([
             'nomor_meja' => 'C-'.substr(uniqid(), -6),
             'kapasitas' => 4,
-            'status' => Meja::STATUS_TERSEDIA,
+            'status' => Meja::STATUS_AKTIF,
         ]);
 
         $u1 = User::create([

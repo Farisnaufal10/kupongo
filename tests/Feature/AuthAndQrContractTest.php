@@ -76,7 +76,7 @@ class AuthAndQrContractTest extends TestCase
         return ['user' => $user, 'tenant' => $tenant];
     }
 
-    private function buatMeja(string $status = Meja::STATUS_TERSEDIA, ?string $nomor = null): Meja
+    private function buatMeja(string $status = Meja::STATUS_AKTIF, ?string $nomor = null): Meja
     {
         return Meja::create([
             'nomor_meja' => $nomor ?? 'M-' . strtoupper(substr(uniqid(), -6)),
@@ -100,7 +100,7 @@ class AuthAndQrContractTest extends TestCase
             ->assertSee('Username atau Email');
 
         // Pastikan modul Pembeli tetap dapat diakses tanpa login dengan konteks meja & nama valid
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-GUEST');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-GUEST');
         $qrService = app(MejaQrService::class);
         $token = $qrService->generateToken($meja);
         $mejaContext = $qrService->storeSessionContext(
@@ -340,37 +340,31 @@ class AuthAndQrContractTest extends TestCase
     // =========================================================================
 
     #[Test]
-    public function qr_token_valid_untuk_meja_tersedia_dan_terisi(): void
+    public function qr_token_valid_untuk_meja_aktif(): void
     {
         $service = app(MejaQrService::class);
 
-        $mejaTersedia = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-T01');
-        $tokenTersedia = $service->generateToken($mejaTersedia);
+        $mejaAktif = $this->buatMeja(Meja::STATUS_AKTIF, 'M-T01');
+        $tokenAktif = $service->generateToken($mejaAktif);
 
-        $this->assertMatchesRegularExpression('/^M\d+\.[a-f0-9]{16}$/', $tokenTersedia);
-        $this->assertStringEndsWith('/meja/' . $tokenTersedia, $service->generateScanUrl($mejaTersedia));
+        $this->assertMatchesRegularExpression('/^M\d+\.[a-f0-9]{16}$/', $tokenAktif);
+        $this->assertStringEndsWith('/meja/' . $tokenAktif, $service->generateScanUrl($mejaAktif));
 
-        $resultTersedia = $service->validateToken($tokenTersedia);
-        $this->assertTrue($resultTersedia['valid']);
-        $this->assertNull($resultTersedia['reason']);
-        $this->assertSame((int) $mejaTersedia->id_meja, $resultTersedia['meja']['id_meja']);
-        $this->assertSame('M-T01', $resultTersedia['meja']['nomor_meja']);
-        $this->assertSame(4, $resultTersedia['meja']['kapasitas']);
-        $this->assertSame(Meja::STATUS_TERSEDIA, $resultTersedia['meja']['status']);
-        $this->assertInstanceOf(Meja::class, $resultTersedia['model']);
-
-        // Meja berstatus terisi tetap valid agar pembeli di meja bisa memindai ulang
-        $mejaTerisi = $this->buatMeja(Meja::STATUS_TERISI, 'M-T02');
-        $resultTerisi = $service->validateToken($service->generateToken($mejaTerisi));
-        $this->assertTrue($resultTerisi['valid']);
-        $this->assertSame(Meja::STATUS_TERISI, $resultTerisi['meja']['status']);
+        $resultAktif = $service->validateToken($tokenAktif);
+        $this->assertTrue($resultAktif['valid']);
+        $this->assertNull($resultAktif['reason']);
+        $this->assertSame((int) $mejaAktif->id_meja, $resultAktif['meja']['id_meja']);
+        $this->assertSame('M-T01', $resultAktif['meja']['nomor_meja']);
+        $this->assertSame(4, $resultAktif['meja']['kapasitas']);
+        $this->assertSame(Meja::STATUS_AKTIF, $resultAktif['meja']['status']);
+        $this->assertInstanceOf(Meja::class, $resultAktif['model']);
     }
 
     #[Test]
     public function qr_token_ditolak_jika_kosong_format_salah_signature_palsu_atau_meja_tidak_ada(): void
     {
         $service = app(MejaQrService::class);
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-T03');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-T03');
 
         // Token kosong
         $emptyResult = $service->validateToken('   ');
@@ -409,7 +403,7 @@ class AuthAndQrContractTest extends TestCase
         $this->assertSame(MejaQrService::REASON_MEJA_TIDAK_AKTIF, $inactiveResult['reason']);
 
         // Nomor meja diubah setelah QR dibuat -> token lama tidak lagi valid
-        $mejaAktif = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-T05');
+        $mejaAktif = $this->buatMeja(Meja::STATUS_AKTIF, 'M-T05');
         $oldToken = $service->generateToken($mejaAktif);
         $mejaAktif->update(['nomor_meja' => 'M-T05-NEW']);
 
@@ -422,7 +416,7 @@ class AuthAndQrContractTest extends TestCase
     public function session_context_meja_dapat_disimpan_divalidasi_ulang_dan_dibersihkan_otomatis(): void
     {
         $service = app(MejaQrService::class);
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-S01');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-S01');
         $token = $service->generateToken($meja);
         $session = $this->app['session']->driver();
 

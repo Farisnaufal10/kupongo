@@ -172,7 +172,7 @@ class PengelolaPanelTest extends TestCase
         $meja = Meja::create([
             'nomor_meja' => 'M-SD-' . strtoupper(substr(uniqid(), -4)),
             'kapasitas' => 4,
-            'status' => Meja::STATUS_TERSEDIA,
+            'status' => Meja::STATUS_AKTIF,
         ]);
 
         $order = Order::create([
@@ -238,7 +238,7 @@ class PengelolaPanelTest extends TestCase
             ->post(route('pengelola.meja.store'), [
                 'nomor_meja' => $nomorMeja,
                 'kapasitas' => 4,
-                'status' => Meja::STATUS_TERSEDIA,
+                'status' => Meja::STATUS_AKTIF,
             ])
             ->assertRedirect(route('pengelola.meja.index'))
             ->assertSessionHas('success');
@@ -275,7 +275,7 @@ class PengelolaPanelTest extends TestCase
             ->put(route('pengelola.meja.update', $meja), [
                 'nomor_meja' => $nomorBaru,
                 'kapasitas' => 6,
-                'status' => Meja::STATUS_TERISI,
+                'status' => Meja::STATUS_TIDAK_AKTIF,
             ])
             ->assertRedirect(route('pengelola.meja.index'));
 
@@ -308,7 +308,7 @@ class PengelolaPanelTest extends TestCase
         $meja = Meja::create([
             'nomor_meja' => 'M-AN-' . strtoupper(substr(uniqid(), -4)),
             'kapasitas' => 4,
-            'status' => Meja::STATUS_TERSEDIA,
+            'status' => Meja::STATUS_AKTIF,
         ]);
 
         // Order 1: Lunas penuh (Rp 75.000 -> Tenant A 50.000 + Tenant B 25.000)

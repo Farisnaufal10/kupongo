@@ -30,7 +30,7 @@ class PesananPembeliTest extends TestCase
         $meja = Meja::create([
             'nomor_meja' => 'M-' . strtoupper(substr(uniqid(), -6)),
             'kapasitas' => 4,
-            'status' => Meja::STATUS_TERSEDIA,
+            'status' => Meja::STATUS_AKTIF,
         ]);
 
         $token = app(MejaQrService::class)->generateToken($meja);

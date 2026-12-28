@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * - nomor_meja (varchar(20), UNIQUE)
  * - qr_code_path (varchar(255), nullable)
  * - kapasitas (unsignedInteger, nullable)
- * - status (enum: 'tersedia', 'terisi', 'tidak_aktif')
+ * - status (enum: 'aktif', 'tidak_aktif')
  *
  * Format Token QR:
  *   M{id_meja}.{hmac_sha256_16_hex}
@@ -169,8 +169,7 @@ SVG;
      * Memvalidasi token QR meja yang dipindai Pembeli.
      *
      * Status meja yang diperbolehkan untuk pemesanan:
-     * - `tersedia` : valid (meja siap ditempati)
-     * - `terisi`   : valid (pembeli di meja tersebut dapat memindai ulang untuk menambah pesanan)
+     * - `aktif`       : valid (meja dapat digunakan untuk pemesanan)
      * - `tidak_aktif` : DITOLAK (`MEJA_TIDAK_AKTIF`)
      *
      * @return array{
@@ -226,7 +225,7 @@ SVG;
             );
         }
 
-        if ($meja->status === Meja::STATUS_TIDAK_AKTIF) {
+        if ($meja->status !== Meja::STATUS_AKTIF) {
             return $this->invalidResult(
                 self::REASON_MEJA_TIDAK_AKTIF,
                 "Meja {$meja->nomor_meja} sedang tidak aktif dan tidak dapat digunakan untuk pemesanan."

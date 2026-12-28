@@ -30,7 +30,7 @@ class MejaController extends Controller
 
         $query = Meja::query()->orderBy('nomor_meja');
 
-        if (in_array($statusFilter, [Meja::STATUS_TERSEDIA, Meja::STATUS_TERISI, Meja::STATUS_TIDAK_AKTIF], true)) {
+        if (in_array($statusFilter, [Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF], true)) {
             $query->where('status', $statusFilter);
         }
 
@@ -38,8 +38,7 @@ class MejaController extends Controller
 
         $ringkasan = [
             'total' => Meja::count(),
-            'tersedia' => Meja::where('status', Meja::STATUS_TERSEDIA)->count(),
-            'terisi' => Meja::where('status', Meja::STATUS_TERISI)->count(),
+            'aktif' => Meja::where('status', Meja::STATUS_AKTIF)->count(),
             'tidak_aktif' => Meja::where('status', Meja::STATUS_TIDAK_AKTIF)->count(),
         ];
 
@@ -67,7 +66,7 @@ class MejaController extends Controller
         $validated = $request->validate([
             'nomor_meja' => ['required', 'string', 'max:20', 'unique:meja,nomor_meja'],
             'kapasitas' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'status' => ['required', Rule::in([Meja::STATUS_TERSEDIA, Meja::STATUS_TERISI, Meja::STATUS_TIDAK_AKTIF])],
+            'status' => ['required', Rule::in([Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF])],
         ], [
             'nomor_meja.required' => 'Nomor meja wajib diisi.',
             'nomor_meja.unique' => 'Nomor meja tersebut sudah terdaftar.',
@@ -113,7 +112,7 @@ class MejaController extends Controller
                 Rule::unique('meja', 'nomor_meja')->ignore($meja->id_meja, 'id_meja'),
             ],
             'kapasitas' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'status' => ['required', Rule::in([Meja::STATUS_TERSEDIA, Meja::STATUS_TERISI, Meja::STATUS_TIDAK_AKTIF])],
+            'status' => ['required', Rule::in([Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF])],
         ], [
             'nomor_meja.required' => 'Nomor meja wajib diisi.',
             'nomor_meja.unique' => 'Nomor meja tersebut sudah digunakan meja lain.',

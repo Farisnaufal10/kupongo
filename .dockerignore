@@ -1,0 +1,40 @@
+# Version control & local secrets
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+auth.json
+
+# Dependencies & local build artifacts (rebuilt cleanly in Docker)
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+
+# Local storage & logs
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/*.key
+storage/pail
+
+# Tests, documentation, and editor metadata
+tests
+docs
+.phpunit.cache
+.phpunit.result.cache
+.fleet
+.idea
+.nova
+.vscode
+.zed
+.phpactor.json
+npm-debug.log
+yarn-error.log
+
+# Deployment descriptors (avoid baking recursive configs into image)
+vercel.json
+.dockerignore

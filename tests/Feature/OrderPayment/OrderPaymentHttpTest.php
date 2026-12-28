@@ -223,7 +223,10 @@ class OrderPaymentHttpTest extends TestCase
             ->get(route('tenant.pesanan'))
             ->assertOk()
             ->assertSee($subOrder->kode_suborder)
-            ->assertSee('Konfirmasi Pembayaran Tunai');
+            ->assertSee('Konfirmasi Pembayaran Tunai')
+            ->assertSee('cash-confirm-modal')
+            ->assertSee('Ya, Pembayaran Diterima')
+            ->assertDontSee('return confirm(', false);
 
         $this->actingAs($u1)
             ->post(route('order-payment.tenant.web.confirm-cash', ['subOrder' => $subOrder->id_suborder]))

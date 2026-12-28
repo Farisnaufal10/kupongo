@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full scroll-smooth">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-brand-ivory min-h-full font-sans antialiased text-ui-text selection:bg-brand-gold/30 selection:text-brand-forest">
+<body class="bg-brand-ivory min-h-screen overflow-x-clip font-sans antialiased text-ui-text selection:bg-brand-gold/30 selection:text-brand-forest">
 
     {{-- Frame Mobile-First Terpusat (Maksimal 480px untuk smartphone & tablet/desktop) --}}
     <div class="max-w-md mx-auto min-h-screen bg-brand-ivory flex flex-col relative shadow-xl border-x border-ui-border/50">
@@ -141,12 +141,14 @@
             @yield('content')
         </main>
 
-        @if(!\Illuminate\Support\Facades\View::hasSection('hide_nav'))
-        {{-- ============================================================ --}}
-        {{-- Bottom Navigation Bar (Mobile Reference Style)               --}}
-        {{-- ============================================================ --}}
-        <nav class="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto bg-surface-default/95 backdrop-blur-md border-t border-ui-border shadow-lg px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
-             aria-label="Navigasi Bawah">
+    </div>
+
+    @if(!\Illuminate\Support\Facades\View::hasSection('hide_nav'))
+    {{-- ============================================================ --}}
+    {{-- Bottom Navigation Bar (Fixed ke viewport, di luar flex frame) --}}
+    {{-- ============================================================ --}}
+    <nav class="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto bg-surface-default/95 backdrop-blur-md border-t border-ui-border shadow-lg px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transform-gpu"
+         aria-label="Navigasi Bawah">
             <div class="grid grid-cols-3 items-center gap-1">
 
                 {{-- Tab 1: Tenant --}}
@@ -201,9 +203,7 @@
 
             </div>
         </nav>
-        @endif
-
-    </div>
+    @endif
 
 </body>
 </html>

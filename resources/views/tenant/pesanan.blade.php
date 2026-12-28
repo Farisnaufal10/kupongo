@@ -93,10 +93,14 @@
 
                         <div class="flex flex-wrap items-center gap-2">
                             @if($sub->order?->metode_pembayaran === 'tunai' && $sub->status_pembayaran === 'menunggu_pembayaran')
-                                <form method="POST" action="{{ route('order-payment.tenant.web.confirm-cash', ['subOrder' => $sub->id_suborder]) }}">
+                                <form method="POST"
+                                      action="{{ route('order-payment.tenant.web.confirm-cash', ['subOrder' => $sub->id_suborder]) }}"
+                                      data-confirm-cash-form
+                                      data-order-code="{{ $sub->kode_suborder }}"
+                                      data-payment-amount="Rp {{ number_format((float) $sub->subtotal, 0, ',', '.') }}"
+                                      data-payment-method="Tunai">
                                     @csrf
                                     <button type="submit"
-                                            onclick="return confirm('Konfirmasi bahwa pembayaran tunai sebesar Rp {{ number_format((float) $sub->subtotal, 0, ',', '.') }} sudah diterima?')"
                                             class="min-h-11 rounded-xl bg-brand-forest px-4 py-2 text-sm font-semibold text-white hover:bg-brand-forest-hover">
                                         Konfirmasi Pembayaran Tunai
                                     </button>
@@ -120,4 +124,75 @@
             @endforeach
         </div>
     @endif
+
+    {{-- Custom Modal Konfirmasi Pembayaran Tunai --}}
+    <div id="cash-confirm-modal"
+         class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="cash-confirm-modal-title">
+        {{-- Overlay --}}
+        <div id="cash-confirm-backdrop"
+             class="fixed inset-0 bg-ui-text/50 backdrop-blur-xs transition-opacity"
+             aria-hidden="true"></div>
+
+        {{-- Dialog Panel --}}
+        <div class="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border border-ui-border bg-white p-5 sm:p-6 shadow-xl">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-ivory border border-brand-gold/40 text-brand-forest" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="12" x="2" y="6" rx="2"/>
+                            <circle cx="12" cy="12" r="2"/>
+                            <path d="M6 12h.01M18 12h.01"/>
+                        </svg>
+                    </span>
+                    <h2 id="cash-confirm-modal-title" class="text-lg font-bold text-brand-forest leading-snug">
+                        Konfirmasi Pembayaran Tunai
+                    </h2>
+                </div>
+                <button type="button"
+                        id="cash-confirm-close"
+                        class="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-ui-muted hover:bg-brand-ivory hover:text-ui-text transition-colors"
+                        aria-label="Tutup modal">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="mt-4 rounded-xl border border-ui-border bg-brand-ivory p-4 space-y-2.5 text-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-ui-muted">Nomor Pesanan</span>
+                    <span id="cash-confirm-order-code" class="font-mono font-bold text-ui-text text-right break-all">-</span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-ui-muted">Metode Pembayaran</span>
+                    <span id="cash-confirm-method" class="rounded-full bg-white border border-ui-border px-2.5 py-0.5 text-xs font-bold text-brand-forest">Tunai</span>
+                </div>
+                <div class="flex items-center justify-between gap-3 border-t border-ui-border pt-2.5">
+                    <span class="font-semibold text-ui-text">Nominal Pembayaran</span>
+                    <span id="cash-confirm-amount" class="text-base font-extrabold tabular-nums text-brand-forest">Rp 0</span>
+                </div>
+            </div>
+
+            <p class="mt-4 text-sm leading-relaxed text-ui-text">
+                Apakah uang tunai tersebut benar-benar sudah Anda terima dari pembeli?
+            </p>
+
+            <div class="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button type="button"
+                        id="cash-confirm-cancel"
+                        class="min-h-11 w-full sm:w-auto rounded-xl border border-ui-border bg-white px-4 py-2.5 text-sm font-semibold text-ui-text hover:bg-brand-ivory transition-colors">
+                    Batal
+                </button>
+                <button type="button"
+                        id="cash-confirm-submit"
+                        class="min-h-11 w-full sm:w-auto rounded-xl bg-brand-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-forest-hover transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                    Ya, Pembayaran Diterima
+                </button>
+            </div>
+        </div>
+    </div>
 @endsection

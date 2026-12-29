@@ -1037,6 +1037,24 @@ if (pesananAktifPage) {
 // 7. Navigasi Kartu Menu & Halaman Detail Menu (/menu/tenant/{id}/menu/{id})
 // ---------------------------------------------------------------------------
 
+const pembeliScrollContainer = document.getElementById('pembeli-scroll-container');
+const isMobileAppShellActive = () => (
+    Boolean(pembeliScrollContainer)
+    && window.getComputedStyle(pembeliScrollContainer).overflowY === 'auto'
+);
+
+if (document.getElementById('pembeli-app-shell')) {
+    document.addEventListener('focusout', (e) => {
+        if (e.target instanceof Element && e.target.matches('input, textarea, select') && isMobileAppShellActive()) {
+            window.setTimeout(() => {
+                if (window.scrollY !== 0 || window.scrollX !== 0) {
+                    window.scrollTo(0, 0);
+                }
+            }, 60);
+        }
+    });
+}
+
 const tenantMenuListContainer = document.getElementById('menu-list-container');
 
 if (tenantMenuListContainer) {
@@ -1057,7 +1075,11 @@ if (tenantMenuListContainer) {
                     }
                     if (typeof parsedState.scrollY === 'number' && parsedState.scrollY > 0) {
                         window.requestAnimationFrame(() => {
-                            window.scrollTo({ top: parsedState.scrollY, behavior: 'instant' });
+                            if (isMobileAppShellActive()) {
+                                pembeliScrollContainer.scrollTo({ top: parsedState.scrollY, behavior: 'instant' });
+                            } else {
+                                window.scrollTo({ top: parsedState.scrollY, behavior: 'instant' });
+                            }
                         });
                     }
                 }
@@ -1071,7 +1093,7 @@ if (tenantMenuListContainer) {
         if (!stateStorageKey) return;
         try {
             window.sessionStorage.setItem(stateStorageKey, JSON.stringify({
-                scrollY: window.scrollY,
+                scrollY: isMobileAppShellActive() ? pembeliScrollContainer.scrollTop : window.scrollY,
                 query: filterMenuInput?.value ?? '',
             }));
         } catch {

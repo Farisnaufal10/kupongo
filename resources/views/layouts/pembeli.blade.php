@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="overflow-x-clip scroll-smooth">
+<html lang="id" class="pembeli-viewport-lock scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -11,15 +11,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-brand-ivory min-h-dvh font-sans antialiased text-ui-text selection:bg-brand-gold/30 selection:text-brand-forest">
+<body class="bg-brand-ivory lg:min-h-dvh font-sans antialiased text-ui-text selection:bg-brand-gold/30 selection:text-brand-forest">
 
-    {{-- Frame Mobile-First Terpusat (Maksimal 480px untuk smartphone & tablet/desktop) --}}
-    <div class="max-w-md mx-auto min-h-dvh bg-brand-ivory flex flex-col relative shadow-xl border-x border-ui-border/50">
+    {{-- Frame Mobile-First Terpusat (App-Shell terkunci di mobile <1024px, window-scroll di desktop >=1024px) --}}
+    <div id="pembeli-app-shell" class="pembeli-app-shell max-w-md mx-auto lg:min-h-dvh bg-brand-ivory flex flex-col relative shadow-xl border-x border-ui-border/50">
 
         {{-- ============================================================ --}}
         {{-- Header Navigation (Mobile-First Style)                        --}}
         {{-- ============================================================ --}}
-        <header class="sticky top-0 z-30 bg-surface-default/95 backdrop-blur-md border-b border-ui-border/80 px-4 py-2.5 transition-all duration-200">
+        <header class="shrink-0 lg:sticky lg:top-0 z-30 bg-surface-default/95 backdrop-blur-md border-b border-ui-border/80 px-4 py-2.5 transition-all duration-200">
             <div class="flex items-center justify-between gap-3 min-h-[44px]">
 
                 @php
@@ -110,46 +110,46 @@
         </header>
 
         {{-- ============================================================ --}}
-        {{-- Flash Notification Messages                                   --}}
+        {{-- Scrollable Content Region (Flash Messages + Main Content)     --}}
         {{-- ============================================================ --}}
-        @if(session('success'))
-            <div role="status" aria-live="polite" class="px-4 pt-3">
-                <div class="flex items-center gap-2.5 bg-state-success-bg text-state-success text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-state-success/20 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    <span>{{ session('success') }}</span>
+        <div id="pembeli-scroll-container" class="pembeli-scroll-region flex-1 flex flex-col">
+            {{-- Flash Notification Messages --}}
+            @if(session('success'))
+                <div role="status" aria-live="polite" class="px-4 pt-3">
+                    <div class="flex items-center gap-2.5 bg-state-success-bg text-state-success text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-state-success/20 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span>{{ session('success') }}</span>
+                    </div>
                 </div>
-            </div>
-        @endif
+            @endif
 
-        @if(session('error'))
-            <div role="alert" aria-live="assertive" class="px-4 pt-3">
-                <div class="flex items-center gap-2.5 bg-state-danger-bg text-state-danger text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-state-danger/20 shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                    </svg>
-                    <span>{{ session('error') }}</span>
+            @if(session('error'))
+                <div role="alert" aria-live="assertive" class="px-4 pt-3">
+                    <div class="flex items-center gap-2.5 bg-state-danger-bg text-state-danger text-xs font-semibold px-3.5 py-2.5 rounded-xl border border-state-danger/20 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        <span>{{ session('error') }}</span>
+                    </div>
                 </div>
-            </div>
-        @endif
+            @endif
 
+            {{-- Main Page Content --}}
+            <main class="flex-1 px-4 py-4 {{ \Illuminate\Support\Facades\View::hasSection('hide_nav') ? 'pb-10' : 'pb-6 lg:pb-[calc(7rem+env(safe-area-inset-bottom))]' }}">
+                @yield('content')
+            </main>
+        </div>
+
+        @if(!\Illuminate\Support\Facades\View::hasSection('hide_nav'))
         {{-- ============================================================ --}}
-        {{-- Main Page Content (padding bawah + safe area agar tidak tertutup nav) --}}
+        {{-- Bottom Navigation Bar (Pinned di bawah App-Shell mobile,     --}}
+        {{-- fixed viewport di desktop >=1024px)                          --}}
         {{-- ============================================================ --}}
-        <main class="flex-1 px-4 py-4 {{ \Illuminate\Support\Facades\View::hasSection('hide_nav') ? 'pb-10' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]' }}">
-            @yield('content')
-        </main>
-
-    </div>
-
-    @if(!\Illuminate\Support\Facades\View::hasSection('hide_nav'))
-    {{-- ============================================================ --}}
-    {{-- Bottom Navigation Bar (Fixed ke viewport, tanpa transform/backdrop-blur) --}}
-    {{-- ============================================================ --}}
-    <nav id="pembeli-bottom-nav"
-         class="fixed bottom-0 left-0 right-0 z-50 w-full max-w-md mx-auto bg-surface-default border-t border-ui-border shadow-[0_-4px_16px_rgba(16,59,44,0.08)] px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
-         aria-label="Navigasi Bawah">
+        <nav id="pembeli-bottom-nav"
+             class="shrink-0 lg:fixed lg:bottom-0 lg:left-0 lg:right-0 z-40 w-full lg:max-w-md lg:mx-auto bg-surface-default border-t border-ui-border shadow-[0_-4px_16px_rgba(16,59,44,0.08)] px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+             aria-label="Navigasi Bawah">
             <div class="grid grid-cols-3 items-center gap-1">
 
                 {{-- Tab 1: Tenant --}}
@@ -204,7 +204,9 @@
 
             </div>
         </nav>
-    @endif
+        @endif
+
+    </div>
 
 </body>
 </html>

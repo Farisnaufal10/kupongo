@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id" class="overflow-x-clip scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -11,10 +11,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-brand-ivory min-h-screen overflow-x-clip font-sans antialiased text-ui-text selection:bg-brand-gold/30 selection:text-brand-forest">
+<body class="bg-brand-ivory min-h-dvh font-sans antialiased text-ui-text selection:bg-brand-gold/30 selection:text-brand-forest">
 
     {{-- Frame Mobile-First Terpusat (Maksimal 480px untuk smartphone & tablet/desktop) --}}
-    <div class="max-w-md mx-auto min-h-screen bg-brand-ivory flex flex-col relative shadow-xl border-x border-ui-border/50">
+    <div class="max-w-md mx-auto min-h-dvh bg-brand-ivory flex flex-col relative shadow-xl border-x border-ui-border/50">
 
         {{-- ============================================================ --}}
         {{-- Header Navigation (Mobile-First Style)                        --}}
@@ -135,9 +135,9 @@
         @endif
 
         {{-- ============================================================ --}}
-        {{-- Main Page Content (pb-32 agar konten tidak tertutup bottom nav) --}}
+        {{-- Main Page Content (padding bawah + safe area agar tidak tertutup nav) --}}
         {{-- ============================================================ --}}
-        <main class="flex-1 px-4 py-4 {{ \Illuminate\Support\Facades\View::hasSection('hide_nav') ? 'pb-10' : 'pb-32' }}">
+        <main class="flex-1 px-4 py-4 {{ \Illuminate\Support\Facades\View::hasSection('hide_nav') ? 'pb-10' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]' }}">
             @yield('content')
         </main>
 
@@ -145,9 +145,10 @@
 
     @if(!\Illuminate\Support\Facades\View::hasSection('hide_nav'))
     {{-- ============================================================ --}}
-    {{-- Bottom Navigation Bar (Fixed ke viewport, di luar flex frame) --}}
+    {{-- Bottom Navigation Bar (Fixed ke viewport, tanpa transform/backdrop-blur) --}}
     {{-- ============================================================ --}}
-    <nav class="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto bg-surface-default/95 backdrop-blur-md border-t border-ui-border shadow-lg px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transform-gpu"
+    <nav id="pembeli-bottom-nav"
+         class="fixed bottom-0 left-0 right-0 z-50 w-full max-w-md mx-auto bg-surface-default border-t border-ui-border shadow-[0_-4px_16px_rgba(16,59,44,0.08)] px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
          aria-label="Navigasi Bawah">
             <div class="grid grid-cols-3 items-center gap-1">
 

@@ -53,14 +53,34 @@ class TenantController extends Controller
 
         $tenants = $query->get();
 
-        $ringkasan = [
-            'total' => Tenant::count(),
-            'aktif' => Tenant::where('is_active', true)->count(),
-            'nonaktif' => Tenant::where('is_active', false)->count(),
-            'buka' => Tenant::where('is_active', true)
-                ->where('status_operasional', Tenant::STATUS_OPERASIONAL_BUKA)
-                ->count(),
-        ];
+        if ($search === '' && $statusFilter === 'semua') {
+            $ringkasan = [
+                'total' => $tenants->count(),
+                'aktif' => $tenants->where('is_active', true)->count(),
+                'nonaktif' => $tenants->where('is_active', false)->count(),
+                'buka' => $tenants
+                    ->where('is_active', true)
+                    ->where('status_operasional', Tenant::STATUS_OPERASIONAL_BUKA)
+                    ->count(),
+            ];
+        } else {
+            $summary = Tenant::query()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as aktif')
+                ->selectRaw('SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as nonaktif')
+                ->selectRaw(
+                    'SUM(CASE WHEN is_active = 1 AND status_operasional = ? THEN 1 ELSE 0 END) as buka',
+                    [Tenant::STATUS_OPERASIONAL_BUKA]
+                )
+                ->first();
+
+            $ringkasan = [
+                'total' => (int) ($summary->total ?? 0),
+                'aktif' => (int) ($summary->aktif ?? 0),
+                'nonaktif' => (int) ($summary->nonaktif ?? 0),
+                'buka' => (int) ($summary->buka ?? 0),
+            ];
+        }
 
         return view('pengelola.tenants.index', [
             'tenants' => $tenants,

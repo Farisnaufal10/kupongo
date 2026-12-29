@@ -36,11 +36,25 @@ class MejaController extends Controller
 
         $mejas = $query->get();
 
-        $ringkasan = [
-            'total' => Meja::count(),
-            'aktif' => Meja::where('status', Meja::STATUS_AKTIF)->count(),
-            'tidak_aktif' => Meja::where('status', Meja::STATUS_TIDAK_AKTIF)->count(),
-        ];
+        if (! in_array($statusFilter, [Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF], true)) {
+            $ringkasan = [
+                'total' => $mejas->count(),
+                'aktif' => $mejas->where('status', Meja::STATUS_AKTIF)->count(),
+                'tidak_aktif' => $mejas->where('status', Meja::STATUS_TIDAK_AKTIF)->count(),
+            ];
+        } else {
+            $summary = Meja::query()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as aktif', [Meja::STATUS_AKTIF])
+                ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as tidak_aktif', [Meja::STATUS_TIDAK_AKTIF])
+                ->first();
+
+            $ringkasan = [
+                'total' => (int) ($summary->total ?? 0),
+                'aktif' => (int) ($summary->aktif ?? 0),
+                'tidak_aktif' => (int) ($summary->tidak_aktif ?? 0),
+            ];
+        }
 
         return view('pengelola.meja.index', [
             'mejas' => $mejas,

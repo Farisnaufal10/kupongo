@@ -37,39 +37,7 @@ class DashboardController extends Controller
             default => null,
         };
 
-        // 1. Total Omzet Valid (hanya sub_orders.status_pembayaran = 'sudah_dibayar')
-        $omzetQuery = SubOrder::query()
-            ->join('orders', 'orders.id_order', '=', 'sub_orders.id_order')
-            ->where('sub_orders.status_pembayaran', SubOrder::STATUS_PEMBAYARAN_SUDAH)
-            ->whereNotIn('orders.status_pembayaran', [
-                Order::STATUS_DIBATALKAN,
-                Order::STATUS_KEDALUWARSA,
-            ]);
-
-        if ($startDate !== null) {
-            $omzetQuery->where('orders.waktu_pesan', '>=', $startDate);
-        }
-
-        $totalOmzetValid = (float) $omzetQuery->sum('sub_orders.subtotal');
-
-        // 2. Total Transaksi Lunas (master orders dengan status_pembayaran = 'sudah_dibayar')
-        $transaksiLunasQuery = Order::query()
-            ->where('status_pembayaran', Order::STATUS_SUDAH_DIBAYAR);
-
-        if ($startDate !== null) {
-            $transaksiLunasQuery->where('waktu_pesan', '>=', $startDate);
-        }
-
-        $totalTransaksiLunas = (int) $transaksiLunasQuery->count();
-
-        // 3. Jumlah Tenant Aktif & Meja Aktif
-        $jumlahTenantAktif = Tenant::where('is_active', true)->count();
-        $jumlahTenantBuka = Tenant::where('is_active', true)
-            ->where('status_operasional', Tenant::STATUS_OPERASIONAL_BUKA)
-            ->count();
-        $jumlahMejaAktif = Meja::where('status', Meja::STATUS_AKTIF)->count();
-
-        // 4. Rekap Penjualan per Tenant (hanya sub_orders 'sudah_dibayar')
+        // 1. Rekap Penjualan per Tenant & Total Omzet Valid (hanya sub_orders 'sudah_dibayar')
         $salesByTenantQuery = DB::table('sub_orders')
             ->join('orders', 'orders.id_order', '=', 'sub_orders.id_order')
             ->where('sub_orders.status_pembayaran', SubOrder::STATUS_PEMBAYARAN_SUDAH)
@@ -89,10 +57,33 @@ class DashboardController extends Controller
         }
 
         $salesMap = $salesByTenantQuery->get()->keyBy('id_tenant');
+        $totalOmzetValid = (float) $salesMap->sum('total_omzet');
 
-        $rekapTenant = Tenant::query()
+        // 2. Total Transaksi Lunas (master orders dengan status_pembayaran = 'sudah_dibayar')
+        $transaksiLunasQuery = Order::query()
+            ->where('status_pembayaran', Order::STATUS_SUDAH_DIBAYAR);
+
+        if ($startDate !== null) {
+            $transaksiLunasQuery->where('waktu_pesan', '>=', $startDate);
+        }
+
+        $totalTransaksiLunas = (int) $transaksiLunasQuery->count();
+
+        // 3. Jumlah Meja Aktif & Daftar Tenant (hitung ringkasan tenant dari koleksi)
+        $jumlahMejaAktif = Meja::where('status', Meja::STATUS_AKTIF)->count();
+
+        $allTenants = Tenant::query()
+            ->select(['id_tenant', 'nama_tenant', 'is_active', 'status_operasional'])
             ->orderBy('nama_tenant')
-            ->get()
+            ->get();
+
+        $jumlahTenantAktif = $allTenants->where('is_active', true)->count();
+        $jumlahTenantBuka = $allTenants
+            ->where('is_active', true)
+            ->where('status_operasional', Tenant::STATUS_OPERASIONAL_BUKA)
+            ->count();
+
+        $rekapTenant = $allTenants
             ->map(function (Tenant $tenant) use ($salesMap, $totalOmzetValid) {
                 $row = $salesMap->get($tenant->id_tenant);
                 $omzet = $row ? (float) $row->total_omzet : 0.0;

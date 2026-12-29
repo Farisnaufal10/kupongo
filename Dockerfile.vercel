@@ -91,7 +91,9 @@ RUN mkdir -p \
         bootstrap/cache \
     && chmod -R ug+rwX storage bootstrap/cache \
     && rm -f public/storage \
-    && php artisan storage:link
+    && php artisan storage:link \
+    && php artisan route:cache --no-interaction \
+    && php artisan view:cache --no-interaction
 
 # Configure Caddy / FrankenPHP and container entrypoint
 COPY Caddyfile /etc/caddy/Caddyfile

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @vite(['resources/css/app.css', 'resources/js/pengelola.js'])
     @endif
 </head>
 <body class="min-h-full bg-brand-ivory font-sans antialiased text-ui-text">
@@ -230,35 +230,6 @@
 
 </div>
 
-<script>
-    (function () {
-        const sidebar = document.getElementById('pengelola-sidebar');
-        const backdrop = document.getElementById('sidebar-backdrop');
-        const openBtn = document.getElementById('sidebar-open-btn');
-        const closeBtn = document.getElementById('sidebar-close-btn');
-
-        if (!sidebar || !backdrop || !openBtn) return;
-
-        const openSidebar = () => {
-            sidebar.classList.remove('-translate-x-full');
-            backdrop.classList.remove('hidden');
-            openBtn.setAttribute('aria-expanded', 'true');
-        };
-
-        const closeSidebar = () => {
-            sidebar.classList.add('-translate-x-full');
-            backdrop.classList.add('hidden');
-            openBtn.setAttribute('aria-expanded', 'false');
-        };
-
-        openBtn.addEventListener('click', openSidebar);
-        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
-        backdrop.addEventListener('click', closeSidebar);
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeSidebar();
-        });
-    })();
-</script>
 @stack('scripts')
 </body>
 </html>

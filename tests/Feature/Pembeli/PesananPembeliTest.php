@@ -314,6 +314,7 @@ class PesananPembeliTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('id="pesanan-aktif-page"', false);
+        $response->assertSee('data-batch-status-url="' . route('order-payment.web.order-status-batch-json') . '"', false);
         $response->assertSee('data-kode-order="' . $order1->kode_order . '"', false);
         $response->assertSee('data-order-status-url="' . route('order-payment.web.order-status-json', ['kodeOrder' => $order1->kode_order]) . '"', false);
         $response->assertSee('data-kode-order="' . $order2->kode_order . '"', false);
@@ -325,6 +326,23 @@ class PesananPembeliTest extends TestCase
         $response->assertSee('data-kode-suborder="' . $sub2A->kode_suborder . '"', false);
         $response->assertSee('data-sub-pay-badge', false);
         $response->assertSee('data-sub-kitchen-badge', false);
+
+        // Batch polling endpoint mengembalikan beberapa pesanan aktif milik session dalam satu request
+        // dan menolak/mengabaikan kode order milik sesi lain
+        $foreignOrder = $this->buatOrder($this->meja, Order::STATUS_SUDAH_DIBAYAR, Order::METODE_QRIS, 99000, 'Orang Lain');
+        $this->buatSubOrder($foreignOrder, $tenantA, SubOrder::STATUS_PEMBAYARAN_SUDAH, SubOrder::STATUS_PESANAN_DIPROSES, 99000);
+
+        $batchResponse = $this->withSession($sessionData)
+            ->getJson(route('order-payment.web.order-status-batch-json', [
+                'codes' => $order1->kode_order . ',' . $order2->kode_order . ',' . $foreignOrder->kode_order,
+            ]));
+
+        $batchResponse->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('orders.' . $order1->kode_order . '.status_pembayaran', Order::STATUS_SEBAGIAN_DIBAYAR)
+            ->assertJsonPath('orders.' . $order1->kode_order . '.is_terminal', false)
+            ->assertJsonPath('orders.' . $order2->kode_order . '.status_pembayaran', Order::STATUS_MENUNGGU_PEMBAYARAN)
+            ->assertJsonMissingPath('orders.' . $foreignOrder->kode_order);
 
         // Endpoint status JSON untuk masing-masing kartu tetap independen dan tanpa data sensitif
         $this->withSession($sessionData)

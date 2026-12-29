@@ -207,7 +207,7 @@ SVG;
         $idMeja = (int) $matches[1];
         $providedSignature = $matches[2];
 
-        $meja = Meja::find($idMeja);
+        $meja = Meja::select(['id_meja', 'nomor_meja', 'kapasitas', 'status'])->find($idMeja);
 
         if (! $meja) {
             return $this->invalidResult(

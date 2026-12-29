@@ -675,4 +675,42 @@ class PembeliPageTest extends TestCase
         $response->assertSee('Sedang Tutup');
         $response->assertDontSee('<article role="listitem"', false);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function komponen_foto_menjaga_fallback_dan_eager_lazy_loading(): void
+    {
+        $tenant = $this->buatTenantBuka('Martabak Manis 88');
+        $menuTanpaFoto = $this->buatMenu($tenant, true, 'Martabak Polos');
+        $menuDenganFoto = Menu::create([
+            'id_tenant'   => $tenant->id_tenant,
+            'nama_menu'   => 'Martabak Spesial',
+            'harga'       => 35000,
+            'foto'        => 'menu/1/tidak-ada-di-disk.jpg',
+            'is_tersedia' => true,
+            'is_active'   => true,
+        ]);
+
+        // Halaman daftar tenant memakai eager loading pada kartu teratas & fallback SVG
+        $indexRes = $this->get(route('pembeli.index'));
+        $indexRes->assertOk();
+        $indexRes->assertSee('images/pembeli/tenants/martabak-manis-88.svg', false);
+        $indexRes->assertSee('decoding="async"', false);
+        $indexRes->assertSee('loading="eager"', false);
+
+        // Halaman detail tenant mempertahankan data-fallback-src & onerror tanpa mengecek disk
+        $tenantRes = $this->get(route('pembeli.tenant', $tenant->id_tenant));
+        $tenantRes->assertOk();
+        $tenantRes->assertSee('storage/menu/1/tidak-ada-di-disk.jpg', false);
+        $tenantRes->assertSee('data-fallback-src="' . asset('images/pembeli/menu-default.jpg') . '"', false);
+        $tenantRes->assertSee('onerror=', false);
+        $tenantRes->assertSee('fetchpriority="high"', false);
+
+        // Halaman detail menu fallback langsung saat foto null
+        $detailRes = $this->get(route('pembeli.menu.detail', [
+            'id_tenant' => $tenant->id_tenant,
+            'id_menu'   => $menuTanpaFoto->id_menu,
+        ]));
+        $detailRes->assertOk();
+        $detailRes->assertSee(asset('images/pembeli/menu-default.jpg'), false);
+    }
 }

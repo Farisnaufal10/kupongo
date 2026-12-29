@@ -4,48 +4,6 @@
 @section('header_left_brand', true)
 
 @section('content')
-    {{-- Scoped Playful Editorial / Retro Culinary styles (khusus halaman Detail Menu) --}}
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
-
-        .editorial-page .font-display {
-            font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-        }
-
-        .editorial-page .font-ticket-mono {
-            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        }
-
-        .editorial-page .ticket-card {
-            border: 1.5px solid #303B34;
-            box-shadow: 2px 2px 0 #303B34;
-        }
-
-        .editorial-page .ticket-card-sm {
-            border: 1.5px solid #303B34;
-            box-shadow: 1.5px 1.5px 0 #303B34;
-        }
-
-        .editorial-page .ticket-card-press:active {
-            transform: translate(1.5px, 1.5px);
-            box-shadow: 0.5px 0.5px 0 #303B34;
-        }
-
-        .editorial-page .ticket-stamp {
-            border: 1.5px solid #303B34;
-            transform: rotate(-2deg);
-        }
-
-        .editorial-page .ticket-stamp-alt {
-            border: 1.5px solid #303B34;
-            transform: rotate(1.5deg);
-        }
-
-        .editorial-page .ticket-dashed {
-            border-top: 1.5px dashed rgba(48, 59, 52, 0.28);
-        }
-    </style>
-
     <div class="editorial-page pb-4"
          id="menu-detail-page"
          data-menu-id="{{ $menu->id_menu }}"

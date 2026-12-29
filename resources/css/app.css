@@ -44,3 +44,181 @@
     --color-state-info: #1D4ED8;
     --color-state-info-bg: #DBEAFE;
 }
+
+/* ====================================================================== */
+/* Mobile App-Shell Pembeli (< 1024px): kunci scroll hanya di container   */
+/* konten agar bottom navbar tidak terpengaruh animasi toolbar iOS/Chrome */
+/* ====================================================================== */
+@media (max-width: 1023px) {
+    html.pembeli-viewport-lock,
+    html.pembeli-viewport-lock body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+
+    .pembeli-app-shell {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        max-width: 28rem;
+        margin-left: auto;
+        margin-right: auto;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .pembeli-scroll-region {
+        flex: 1 1 0%;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: clip;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+        scroll-behavior: smooth;
+    }
+}
+
+/* ====================================================================== */
+/* Playful Editorial / Retro Culinary Styles (Modul Pembeli)              */
+/* ====================================================================== */
+.editorial-page .font-display {
+    font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+.editorial-page .font-ticket-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.editorial-page .ticket-card {
+    border: 1.5px solid #303B34;
+    box-shadow: 2px 2px 0 #303B34;
+}
+
+.editorial-page .ticket-card-sm {
+    border: 1.5px solid #303B34;
+    box-shadow: 1.5px 1.5px 0 #303B34;
+}
+
+.editorial-page .ticket-card-press:active {
+    transform: translate(1.5px, 1.5px);
+    box-shadow: 0.5px 0.5px 0 #303B34;
+}
+
+.editorial-page .ticket-stamp {
+    border: 1.5px solid #303B34;
+    transform: rotate(-2deg);
+}
+
+.editorial-page .ticket-stamp-alt {
+    border: 1.5px solid #303B34;
+    transform: rotate(1.5deg);
+}
+
+.editorial-page .ticket-dashed {
+    border-top: 1.5px dashed rgba(48, 59, 52, 0.28);
+}
+
+.editorial-page .ticket-dashed-b {
+    border-bottom: 1.5px dashed rgba(48, 59, 52, 0.28);
+}
+
+/* Ticket-heavy variant (order-status, pesanan aktif, riwayat pesanan) */
+.editorial-page--ticket .ticket-card {
+    border: 2px solid #202923;
+    box-shadow: 3px 3px 0 #202923;
+}
+
+.editorial-page--ticket .ticket-card-sm {
+    border: 2px solid #202923;
+    box-shadow: 2px 2px 0 #202923;
+}
+
+.editorial-page--ticket .ticket-card-press:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #202923;
+}
+
+.editorial-page--ticket .ticket-stamp {
+    border: 1.5px solid #202923;
+    transform: rotate(-2deg);
+}
+
+.editorial-page--pesanan .ticket-stamp {
+    transform: rotate(-1.8deg);
+}
+
+.editorial-page--ticket .ticket-stamp-alt {
+    border: 1.5px solid #202923;
+    transform: rotate(1.5deg);
+}
+
+.editorial-page--ticket .ticket-dashed {
+    border-top: 2px dashed rgba(32, 41, 35, 0.28);
+}
+
+.editorial-page--ticket .ticket-dashed-b {
+    border-bottom: 2px dashed rgba(32, 41, 35, 0.28);
+}
+
+/* Daftar Tenant filter & view mode toggles */
+.editorial-page .filter-pill-btn {
+    border: 1.5px solid #303B34;
+}
+
+.editorial-page .filter-pill-btn[aria-selected="true"] {
+    background-color: #FFFFFF;
+    color: #103B2C;
+    border: 2px solid #103B2C;
+    box-shadow: 1.5px 1.5px 0 #103B2C;
+}
+
+.editorial-page .filter-pill-btn[aria-selected="false"] {
+    background-color: #FFFFFF;
+    color: #202923;
+    border: 1.5px solid #303B34;
+    box-shadow: none;
+}
+
+.editorial-page #btn-view-grid[aria-pressed="true"],
+.editorial-page #btn-view-list[aria-pressed="true"] {
+    background-color: #DCE9DF;
+    color: #103B2C;
+}
+
+.editorial-page #btn-view-grid[aria-pressed="false"],
+.editorial-page #btn-view-list[aria-pressed="false"] {
+    background-color: transparent;
+    color: #67736B;
+}
+
+.editorial-page .tenant-card.flex-col .tenant-card-media {
+    border-bottom: 1.5px solid #303B34;
+    border-right: 0;
+}
+
+.editorial-page .tenant-card.flex-row .tenant-card-media {
+    border-right: 1.5px solid #303B34;
+    border-bottom: 0;
+}
+
+/* Keranjang payment method checked state */
+.editorial-page input[type="radio"]:checked + .pay-method-card {
+    border-color: #103B2C;
+    background-color: #103B2C;
+    color: #FFFFFF;
+    box-shadow: 1.5px 1.5px 0 #303B34;
+}
+
+.editorial-page input[type="radio"]:checked + .pay-method-card .pay-method-sub {
+    color: #C5A46D;
+}
+
+.editorial-page input[type="radio"]:checked + .pay-method-card .pay-method-check {
+    background-color: #C5A46D;
+    border-color: #202923;
+    color: #103B2C;
+}

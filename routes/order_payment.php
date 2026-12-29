@@ -53,6 +53,8 @@ Route::middleware('pembeli.context')->group(function () {
         ->name('order-payment.web.order-status');
     Route::get('/pembeli/pesanan/{kodeOrder}/status-json', [OrderWebController::class, 'statusJson'])
         ->name('order-payment.web.order-status-json');
+    Route::get('/pembeli/pesanan-status-batch', [OrderWebController::class, 'statusBatchJson'])
+        ->name('order-payment.web.order-status-batch-json');
     Route::post('/pembeli/pesanan/{kodeOrder}/qris/simulate-success', [OrderWebController::class, 'simulateQrisSuccess'])
         ->name('order-payment.web.qris-simulate');
     Route::post('/pembeli/pesanan/{kodeOrder}/qris/retry', [OrderWebController::class, 'retryQris'])

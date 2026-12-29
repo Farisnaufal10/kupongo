@@ -29,7 +29,7 @@ class QrMejaAndIdentitasTest extends TestCase
         $this->qrService = app(MejaQrService::class);
     }
 
-    private function buatMeja(string $status = Meja::STATUS_TERSEDIA, ?string $nomor = null): Meja
+    private function buatMeja(string $status = Meja::STATUS_AKTIF, ?string $nomor = null): Meja
     {
         return Meja::create([
             'nomor_meja' => $nomor ?? 'M-' . strtoupper(substr(uniqid(), -6)),
@@ -69,9 +69,9 @@ class QrMejaAndIdentitasTest extends TestCase
     // =========================================================================
 
     #[Test]
-    public function qr_valid_status_tersedia_menyimpan_konteks_meja_dan_mengarahkan_ke_identitas(): void
+    public function qr_valid_status_aktif_menyimpan_konteks_meja_dan_mengarahkan_ke_identitas(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-A01');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-A01');
         $token = $this->qrService->generateToken($meja);
 
         $response = $this->get(route('pembeli.meja', ['token' => $token]));
@@ -82,22 +82,7 @@ class QrMejaAndIdentitasTest extends TestCase
         $ctx = session(MejaQrService::SESSION_KEY);
         $this->assertSame((int) $meja->id_meja, $ctx['id_meja']);
         $this->assertSame('M-A01', $ctx['nomor_meja']);
-        $this->assertSame(Meja::STATUS_TERSEDIA, $ctx['status']);
-    }
-
-    #[Test]
-    public function qr_valid_status_terisi_tetap_valid_dan_mengarahkan_ke_identitas(): void
-    {
-        $meja = $this->buatMeja(Meja::STATUS_TERISI, 'M-A02');
-        $token = $this->qrService->generateToken($meja);
-
-        $response = $this->get(route('pembeli.meja', ['token' => $token]));
-
-        $response->assertRedirect(route('pembeli.identitas'));
-        $ctx = session(MejaQrService::SESSION_KEY);
-        $this->assertSame((int) $meja->id_meja, $ctx['id_meja']);
-        $this->assertSame('M-A02', $ctx['nomor_meja']);
-        $this->assertSame(Meja::STATUS_TERISI, $ctx['status']);
+        $this->assertSame(Meja::STATUS_AKTIF, $ctx['status']);
     }
 
     // =========================================================================
@@ -107,7 +92,7 @@ class QrMejaAndIdentitasTest extends TestCase
     #[Test]
     public function qr_kosong_format_salah_dan_signature_palsu_ditolak(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-A03');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-A03');
 
         // Route /meja tanpa token
         $this->get('/meja')
@@ -143,20 +128,43 @@ class QrMejaAndIdentitasTest extends TestCase
             ->assertSessionHas('error');
         $this->assertNull(session(MejaQrService::SESSION_KEY));
 
-        // Meja berstatus tidak_aktif
+        // Meja berstatus tidak_aktif diarahkan ke halaman khusus "Meja Tidak Tersedia"
         $mejaNonaktif = $this->buatMeja(Meja::STATUS_TIDAK_AKTIF, 'M-A04');
         $tokenNonaktif = $this->qrService->generateToken($mejaNonaktif);
 
         $this->get(route('pembeli.meja', ['token' => $tokenNonaktif]))
-            ->assertRedirect(route('pembeli.scan-info'))
-            ->assertSessionHas('error');
+            ->assertRedirect(route('pembeli.meja-tidak-tersedia'));
         $this->assertNull(session(MejaQrService::SESSION_KEY));
+
+        $this->get(route('pembeli.meja-tidak-tersedia'))
+            ->assertOk()
+            ->assertSee('Meja Tidak Tersedia')
+            ->assertSee('Silakan menuju meja lain atau hubungi petugas.');
+    }
+
+    #[Test]
+    public function scan_qr_meja_tidak_aktif_tidak_menghapus_sesi_meja_aktif(): void
+    {
+        $mejaAktif = $this->buatMeja(Meja::STATUS_AKTIF, 'M-AKTIF1');
+        $mejaNonaktif = $this->buatMeja(Meja::STATUS_TIDAK_AKTIF, 'M-OFF99');
+
+        $this->get(route('pembeli.meja', ['token' => $this->qrService->generateToken($mejaAktif)]))
+            ->assertRedirect(route('pembeli.identitas'));
+        $this->post(route('pembeli.identitas.store'), ['nama_pembeli' => 'Budi'])
+            ->assertRedirect(route('pembeli.index'));
+
+        $this->get(route('pembeli.meja', ['token' => $this->qrService->generateToken($mejaNonaktif)]))
+            ->assertRedirect(route('pembeli.meja-tidak-tersedia'));
+
+        $this->assertSame((int) $mejaAktif->id_meja, session(MejaQrService::SESSION_KEY)['id_meja']);
+        $this->assertSame('M-AKTIF1', session(MejaQrService::SESSION_KEY)['nomor_meja']);
+        $this->assertSame('Budi', session('nama_pembeli'));
     }
 
     #[Test]
     public function perubahan_nomor_meja_membatalkan_token_lama_dan_membersihkan_sesi_aktif(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-OLD');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-OLD');
         $oldToken = $this->qrService->generateToken($meja);
 
         // Scan & isi identitas saat nomor masih M-OLD
@@ -188,7 +196,7 @@ class QrMejaAndIdentitasTest extends TestCase
     #[Test]
     public function input_nama_valid_disimpan_di_session_dan_mengarahkan_ke_katalog(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-ID01');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-ID01');
         $token = $this->qrService->generateToken($meja);
 
         $this->get(route('pembeli.meja', ['token' => $token]))
@@ -214,7 +222,7 @@ class QrMejaAndIdentitasTest extends TestCase
     #[Test]
     public function input_nama_tidak_valid_ditolak_oleh_validasi(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-ID02');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-ID02');
         $token = $this->qrService->generateToken($meja);
         $this->get(route('pembeli.meja', ['token' => $token]));
 
@@ -242,7 +250,7 @@ class QrMejaAndIdentitasTest extends TestCase
     #[Test]
     public function nama_pembeli_di_escape_saat_ditampilkan_di_halaman(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-XSS1');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-XSS1');
         $token = $this->qrService->generateToken($meja);
         $this->get(route('pembeli.meja', ['token' => $token]));
 
@@ -275,7 +283,7 @@ class QrMejaAndIdentitasTest extends TestCase
         $this->assertNull(session('nama_pembeli'));
 
         // Pernah scan, namun meja dinonaktifkan sebelum submit nama
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-OFF1');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-OFF1');
         $token = $this->qrService->generateToken($meja);
         $this->get(route('pembeli.meja', ['token' => $token]));
 
@@ -335,7 +343,7 @@ class QrMejaAndIdentitasTest extends TestCase
     #[Test]
     public function akses_katalog_dan_keranjang_setelah_scan_qr_tapi_belum_isi_nama_diarahkan_ke_identitas(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-NO-NAME');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-NO-NAME');
         $token = $this->qrService->generateToken($meja);
         $menu = $this->buatMenuAktif('Bakso Urat');
 
@@ -359,7 +367,7 @@ class QrMejaAndIdentitasTest extends TestCase
     #[Test]
     public function header_dan_keranjang_menampilkan_nomor_meja_dan_nama_pembeli_dari_konteks_tervalidasi(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-KONSISTEN');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-KONSISTEN');
         $token = $this->qrService->generateToken($meja);
         $menu = $this->buatMenuAktif('Nasi Uduk');
 
@@ -391,7 +399,7 @@ class QrMejaAndIdentitasTest extends TestCase
     #[Test]
     public function scan_ulang_token_meja_yang_sama_mempertahankan_nama_dan_keranjang(): void
     {
-        $meja = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-SAMA');
+        $meja = $this->buatMeja(Meja::STATUS_AKTIF, 'M-SAMA');
         $token = $this->qrService->generateToken($meja);
         $menu = $this->buatMenuAktif('Mie Goreng');
 
@@ -411,31 +419,31 @@ class QrMejaAndIdentitasTest extends TestCase
     }
 
     #[Test]
-    public function scan_token_meja_berbeda_saat_keranjang_kosong_memperbarui_meja_dan_meminta_nama_kembali(): void
+    public function scan_token_meja_berbeda_saat_keranjang_kosong_tetap_ditolak_selama_sesi_aktif(): void
     {
-        $meja1 = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-01');
-        $meja2 = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-02');
+        $meja1 = $this->buatMeja(Meja::STATUS_AKTIF, 'M-01');
+        $meja2 = $this->buatMeja(Meja::STATUS_AKTIF, 'M-02');
         $token1 = $this->qrService->generateToken($meja1);
         $token2 = $this->qrService->generateToken($meja2);
 
         $this->get(route('pembeli.meja', ['token' => $token1]));
         $this->post(route('pembeli.identitas.store'), ['nama_pembeli' => 'Pembeli Awal']);
 
-        // Scan meja 2 dalam keadaan keranjang kosong
+        // Scan meja 2 dalam keadaan keranjang kosong tetap harus ditolak selama sesi meja aktif
         $this->get(route('pembeli.meja', ['token' => $token2]))
-            ->assertRedirect(route('pembeli.identitas'))
-            ->assertSessionHas('success');
+            ->assertRedirect(route('pembeli.index'))
+            ->assertSessionHas('error');
 
-        $this->assertSame((int) $meja2->id_meja, session(MejaQrService::SESSION_KEY)['id_meja']);
-        $this->assertSame('M-02', session(MejaQrService::SESSION_KEY)['nomor_meja']);
-        $this->assertNull(session('nama_pembeli'));
+        $this->assertSame((int) $meja1->id_meja, session(MejaQrService::SESSION_KEY)['id_meja']);
+        $this->assertSame('M-01', session(MejaQrService::SESSION_KEY)['nomor_meja']);
+        $this->assertSame('Pembeli Awal', session('nama_pembeli'));
     }
 
     #[Test]
     public function scan_token_meja_berbeda_saat_keranjang_berisi_ditolak_dan_keranjang_tetap_di_meja_lama(): void
     {
-        $meja1 = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-11');
-        $meja2 = $this->buatMeja(Meja::STATUS_TERSEDIA, 'M-22');
+        $meja1 = $this->buatMeja(Meja::STATUS_AKTIF, 'M-11');
+        $meja2 = $this->buatMeja(Meja::STATUS_AKTIF, 'M-22');
         $token1 = $this->qrService->generateToken($meja1);
         $token2 = $this->qrService->generateToken($meja2);
         $menu = $this->buatMenuAktif('Ayam Geprek');

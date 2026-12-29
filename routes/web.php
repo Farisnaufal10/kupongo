@@ -12,7 +12,7 @@ use App\Http\Controllers\Tenant\MenuController as TenantMenuController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('pembeli.scan-info');
 });
 
 /*
@@ -118,6 +118,9 @@ Route::prefix('tenant')
 */
 Route::get('/scan-qr', [PembeliController::class, 'scanInfo'])
     ->name('pembeli.scan-info');
+
+Route::get('/meja-tidak-tersedia', [PembeliController::class, 'mejaTidakTersedia'])
+    ->name('pembeli.meja-tidak-tersedia');
 
 Route::get('/meja', function () {
     return redirect()

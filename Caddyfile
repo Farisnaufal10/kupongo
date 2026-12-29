@@ -1,0 +1,30 @@
+{
+    frankenphp
+    auto_https off
+    admin off
+}
+
+:{$PORT:8080} {
+    root * /app/public
+    encode zstd br gzip
+
+    header {
+        X-Frame-Options "SAMEORIGIN"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    @vite_assets {
+        path /build/*
+    }
+    header @vite_assets Cache-Control "public, max-age=31536000, immutable"
+
+    @public_images {
+        path /images/* /favicon.ico
+    }
+    header @public_images Cache-Control "public, max-age=86400"
+
+    php_server {
+        resolve_root_symlink
+    }
+}

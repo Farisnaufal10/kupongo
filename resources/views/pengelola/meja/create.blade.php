@@ -68,8 +68,7 @@
                         name="status"
                         class="w-full h-12 px-3.5 rounded-xl border border-ui-border focus:border-brand-forest bg-surface-default text-sm text-ui-text focus:outline-none focus:ring-2 focus:ring-brand-forest/20"
                     >
-                        <option value="tersedia" @selected(old('status', 'tersedia') === 'tersedia')>Tersedia</option>
-                        <option value="terisi" @selected(old('status') === 'terisi')>Terisi</option>
+                        <option value="aktif" @selected(old('status', 'aktif') === 'aktif')>Aktif</option>
                         <option value="tidak_aktif" @selected(old('status') === 'tidak_aktif')>Tidak Aktif</option>
                     </select>
                 </div>

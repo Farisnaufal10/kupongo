@@ -4,90 +4,6 @@
 @section('header_left_brand', true)
 
 @section('content')
-    {{-- Scoped Playful Editorial / Retro Culinary styles (khusus halaman Daftar Tenant) --}}
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
-
-        .editorial-page .font-display {
-            font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-        }
-
-        .editorial-page .font-ticket-mono {
-            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        }
-
-        .editorial-page .ticket-card {
-            border: 1.5px solid #303B34;
-            box-shadow: 2px 2px 0 #303B34;
-        }
-
-        .editorial-page .ticket-card-sm {
-            border: 1.5px solid #303B34;
-            box-shadow: 1.5px 1.5px 0 #303B34;
-        }
-
-        .editorial-page .ticket-card-press:active {
-            transform: translate(1.5px, 1.5px);
-            box-shadow: 0.5px 0.5px 0 #303B34;
-        }
-
-        .editorial-page .ticket-stamp {
-            border: 1.5px solid #303B34;
-            transform: rotate(-2deg);
-        }
-
-        .editorial-page .ticket-stamp-alt {
-            border: 1.5px solid #303B34;
-            transform: rotate(1.5deg);
-        }
-
-        .editorial-page .ticket-dashed {
-            border-top: 1.5px dashed rgba(48, 59, 52, 0.28);
-        }
-
-        /* Pastikan styling Playful Editorial tetap konsisten saat JS men-toggle state filter & view */
-        .editorial-page .filter-pill-btn {
-            border: 1.5px solid #303B34;
-        }
-
-        .editorial-page .filter-pill-btn[aria-selected="true"] {
-            background-color: #FFFFFF;
-            color: #103B2C;
-            border: 2px solid #103B2C;
-            box-shadow: 1.5px 1.5px 0 #103B2C;
-        }
-
-        .editorial-page .filter-pill-btn[aria-selected="false"] {
-            background-color: #FFFFFF;
-            color: #202923;
-            border: 1.5px solid #303B34;
-            box-shadow: none;
-        }
-
-        .editorial-page #btn-view-grid[aria-pressed="true"],
-        .editorial-page #btn-view-list[aria-pressed="true"] {
-            background-color: #DCE9DF;
-            color: #103B2C;
-        }
-
-        .editorial-page #btn-view-grid[aria-pressed="false"],
-        .editorial-page #btn-view-list[aria-pressed="false"] {
-            background-color: transparent;
-            color: #67736B;
-        }
-
-        /* Border media otomatis menyesuaikan Grid View vs List View tanpa mengubah JS */
-        .editorial-page .tenant-card.flex-col .tenant-card-media {
-            border-bottom: 1.5px solid #303B34;
-            border-right: 0;
-        }
-
-        .editorial-page .tenant-card.flex-row .tenant-card-media {
-            border-right: 1.5px solid #303B34;
-            border-bottom: 0;
-        }
-    </style>
-
     <div class="editorial-page">
 
         {{-- ============================================================ --}}
@@ -289,6 +205,7 @@
                                 <x-pembeli.photo :path="$tenant->foto"
                                                  :fallback="\App\Support\PembeliTenantCover::fallbackFor($tenant->nama_tenant)"
                                                  :alt="$tenant->nama_tenant"
+                                                 :loading="$loop->index < 4 ? 'eager' : 'lazy'"
                                                  class="brightness-95" />
                                 <div class="tenant-card-overlay absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent"></div>
 

@@ -77,7 +77,7 @@ class CheckoutService
                     throw new OrderPaymentException('Meja tidak ditemukan.', 'MEJA_NOT_FOUND', 404);
                 }
 
-                if ($meja->status === Meja::STATUS_TIDAK_AKTIF) {
+                if ($meja->status !== Meja::STATUS_AKTIF) {
                     throw new OrderPaymentException(
                         "Meja {$meja->nomor_meja} sedang tidak aktif dan tidak dapat digunakan untuk pemesanan.",
                         'MEJA_INACTIVE',

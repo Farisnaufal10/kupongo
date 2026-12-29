@@ -90,6 +90,123 @@ class OrderStatusService
     }
 
     /**
+     * Kontrak status ringkas untuk polling AJAX Pembeli (hanya kolom & relasi esensial).
+     *
+     * @return array{ok: true, status_pembayaran: string, is_terminal: bool, sub_orders: list<array{kode_suborder: string, status_pembayaran: string, status_pesanan: string, waktu_selesai: string|null}>}
+     */
+    public function getCompactOrderStatusByCode(string $kodeOrder): array
+    {
+        $order = Order::query()
+            ->select(['id_order', 'kode_order', 'status_pembayaran'])
+            ->where('kode_order', trim($kodeOrder))
+            ->with([
+                'subOrders' => fn ($q) => $q
+                    ->select(['id_suborder', 'id_order', 'kode_suborder', 'status_pembayaran', 'status_pesanan', 'waktu_selesai'])
+                    ->orderBy('id_suborder'),
+            ])
+            ->first();
+
+        if (! $order) {
+            throw new OrderPaymentException(
+                'Pesanan tidak ditemukan.',
+                'ORDER_NOT_FOUND',
+                404
+            );
+        }
+
+        return $this->formatCompactOrderStatus($order);
+    }
+
+    /**
+     * Kontrak status ringkas batch untuk beberapa kode order sekaligus (1 query pair).
+     *
+     * @param  list<string>  $kodeOrders
+     * @return array<string, array{ok: true, status_pembayaran: string, is_terminal: bool, sub_orders: list<array{kode_suborder: string, status_pembayaran: string, status_pesanan: string, waktu_selesai: string|null}>}>
+     */
+    public function getCompactOrdersStatusByCodes(array $kodeOrders): array
+    {
+        $normalized = array_values(array_unique(array_filter(array_map(
+            static fn ($code) => is_string($code) ? trim($code) : '',
+            $kodeOrders
+        ), static fn (string $code) => $code !== '')));
+
+        if ($normalized === []) {
+            return [];
+        }
+
+        $orders = Order::query()
+            ->select(['id_order', 'kode_order', 'status_pembayaran'])
+            ->whereIn('kode_order', $normalized)
+            ->with([
+                'subOrders' => fn ($q) => $q
+                    ->select(['id_suborder', 'id_order', 'kode_suborder', 'status_pembayaran', 'status_pesanan', 'waktu_selesai'])
+                    ->orderBy('id_suborder'),
+            ])
+            ->get();
+
+        $results = [];
+        foreach ($orders as $order) {
+            $results[(string) $order->kode_order] = $this->formatCompactOrderStatus($order);
+        }
+
+        return $results;
+    }
+
+    /**
+     * @return array{ok: true, status_pembayaran: string, is_terminal: bool, sub_orders: list<array{kode_suborder: string, status_pembayaran: string, status_pesanan: string, waktu_selesai: string|null}>}
+     */
+    private function formatCompactOrderStatus(Order $order): array
+    {
+        $masterStatus = (string) $order->status_pembayaran;
+        $subOrders = $order->subOrders;
+
+        return [
+            'ok' => true,
+            'status_pembayaran' => $masterStatus,
+            'is_terminal' => $this->isCompactOrderTerminal($masterStatus, $subOrders),
+            'sub_orders' => $subOrders->map(static function (SubOrder $subOrder): array {
+                return [
+                    'kode_suborder' => (string) $subOrder->kode_suborder,
+                    'status_pembayaran' => (string) $subOrder->status_pembayaran,
+                    'status_pesanan' => (string) $subOrder->status_pesanan,
+                    'waktu_selesai' => $subOrder->waktu_selesai?->toIso8601String(),
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, SubOrder>  $subOrders
+     */
+    private function isCompactOrderTerminal(string $masterStatus, Collection $subOrders): bool
+    {
+        if (in_array($masterStatus, [
+            Order::STATUS_DIBATALKAN,
+            Order::STATUS_KEDALUWARSA,
+        ], true)) {
+            return true;
+        }
+
+        if (in_array($masterStatus, [
+            Order::STATUS_MENUNGGU_PEMBAYARAN,
+            Order::STATUS_SEBAGIAN_DIBAYAR,
+        ], true)) {
+            return false;
+        }
+
+        if ($subOrders->isEmpty()) {
+            return false;
+        }
+
+        return $subOrders->every(static function (SubOrder $sub): bool {
+            return in_array((string) $sub->status_pesanan, [
+                SubOrder::STATUS_PESANAN_SELESAI,
+                SubOrder::STATUS_PESANAN_DIBATALKAN,
+            ], true);
+        });
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function formatOrderContract(Order $order): array

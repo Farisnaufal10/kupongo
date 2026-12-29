@@ -64,5 +64,17 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($riwayat->hasPages())
+            <nav aria-label="Halaman riwayat transaksi" class="flex flex-wrap items-center gap-4 text-sm">
+                @if ($riwayat->previousPageUrl())
+                    <a class="inline-flex min-h-11 items-center font-semibold text-brand-forest underline" href="{{ $riwayat->previousPageUrl() }}">Sebelumnya</a>
+                @endif
+                <span>Halaman {{ $riwayat->currentPage() }} dari {{ $riwayat->lastPage() }}</span>
+                @if ($riwayat->nextPageUrl())
+                    <a class="inline-flex min-h-11 items-center font-semibold text-brand-forest underline" href="{{ $riwayat->nextPageUrl() }}">Berikutnya</a>
+                @endif
+            </nav>
+        @endif
     @endif
 @endsection

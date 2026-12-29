@@ -4,6 +4,7 @@ namespace App\Http\Controllers\OrderPayment;
 
 use App\Exceptions\OrderPayment\OrderPaymentException;
 use App\Http\Controllers\Controller;
+use App\Models\Meja;
 use App\Models\Order;
 use App\Models\SubOrder;
 use App\Services\MejaQrService;
@@ -41,7 +42,10 @@ class OrderWebController extends Controller
             'metode_bayar.in' => 'Metode pembayaran harus QRIS atau Tunai.',
         ]);
 
-        $meja = $this->qrService->resolveActiveMejaFromSession($request->session());
+        $meja = $request->attributes->get('current_meja');
+        if (! $meja instanceof Meja) {
+            $meja = $this->qrService->resolveActiveMejaFromSession($request->session());
+        }
         if (! $meja) {
             return redirect()
                 ->route('pembeli.scan-info')
@@ -168,7 +172,7 @@ class OrderWebController extends Controller
     public function simulateQrisSuccess(Request $request, string $kodeOrder): RedirectResponse
     {
         if (! $this->isSandboxQrisAllowed()) {
-            abort(403, 'Simulasi QRIS hanya tersedia pada mode sandbox non-produksi.');
+            abort(403, 'Simulasi QRIS tidak diaktifkan.');
         }
 
         if (! $this->orderBelongsToSession($request, $kodeOrder)) {
@@ -234,7 +238,7 @@ class OrderWebController extends Controller
         }
 
         try {
-            $order = $this->orderStatusService->getOrderStatusByCode($kodeOrder);
+            $payload = $this->orderStatusService->getCompactOrderStatusByCode($kodeOrder);
         } catch (OrderPaymentException $e) {
             return response()->json([
                 'ok' => false,
@@ -242,63 +246,82 @@ class OrderWebController extends Controller
             ], $e->getStatusCode());
         }
 
-        $masterStatus = (string) ($order['status_pembayaran'] ?? Order::STATUS_MENUNGGU_PEMBAYARAN);
-        $subOrders = is_array($order['sub_orders'] ?? null) ? $order['sub_orders'] : [];
-
-        return response()->json([
-            'ok' => true,
-            'status_pembayaran' => $masterStatus,
-            'is_terminal' => $this->isOrderTerminal($masterStatus, $subOrders),
-            'sub_orders' => array_values(array_map(static function (array $sub): array {
-                return [
-                    'kode_suborder' => (string) ($sub['kode_suborder'] ?? ''),
-                    'status_pembayaran' => (string) ($sub['status_pembayaran'] ?? SubOrder::STATUS_PEMBAYARAN_MENUNGGU),
-                    'status_pesanan' => (string) ($sub['status_pesanan'] ?? SubOrder::STATUS_PESANAN_MENUNGGU),
-                    'waktu_selesai' => $sub['waktu_selesai'] ?? null,
-                ];
-            }, $subOrders)),
-        ]);
+        return response()->json($payload);
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $subOrders
+     * Endpoint JSON batch untuk polling beberapa pesanan aktif sekaligus dalam satu request.
+     * Hanya mengembalikan order yang benar-benar terdaftar pada session Pembeli saat ini.
      */
-    private function isOrderTerminal(string $masterStatus, array $subOrders): bool
+    public function statusBatchJson(Request $request): JsonResponse
     {
-        if (in_array($masterStatus, [
-            Order::STATUS_DIBATALKAN,
-            Order::STATUS_KEDALUWARSA,
-        ], true)) {
-            return true;
+        $sessionCodes = $this->getSessionOrderCodes($request);
+        if ($sessionCodes === []) {
+            return response()->json([
+                'ok' => true,
+                'orders' => (object) [],
+            ]);
         }
 
-        if (in_array($masterStatus, [
-            Order::STATUS_MENUNGGU_PEMBAYARAN,
-            Order::STATUS_SEBAGIAN_DIBAYAR,
-        ], true)) {
-            return false;
+        $rawCodes = $request->query('codes');
+        if (is_string($rawCodes) && trim($rawCodes) !== '') {
+            $requestedCodes = array_slice(array_values(array_filter(array_map(
+                static fn (string $c) => trim($c),
+                explode(',', $rawCodes)
+            ), static fn (string $c) => $c !== '')), 0, 25);
+
+            $allowedSet = array_flip($sessionCodes);
+            $targetCodes = array_values(array_filter(
+                array_unique($requestedCodes),
+                static fn (string $code) => isset($allowedSet[$code])
+            ));
+        } else {
+            $targetCodes = array_slice($sessionCodes, 0, 25);
         }
 
-        if ($subOrders === []) {
-            return false;
-        }
+        $orders = $this->orderStatusService->getCompactOrdersStatusByCodes($targetCodes);
 
-        foreach ($subOrders as $sub) {
-            $statusPesanan = (string) ($sub['status_pesanan'] ?? '');
-            if (! in_array($statusPesanan, [
-                SubOrder::STATUS_PESANAN_SELESAI,
-                SubOrder::STATUS_PESANAN_DIBATALKAN,
-            ], true)) {
-                return false;
-            }
-        }
-
-        return true;
+        return response()->json([
+            'ok' => true,
+            'orders' => $orders === [] ? (object) [] : $orders,
+        ]);
     }
 
     private function isSandboxQrisAllowed(): bool
     {
-        return ! app()->isProduction() && config('qris.driver', 'fake') === 'fake';
+        return config('qris.driver', 'fake') === 'fake'
+            && config('qris.simulation_enabled', false) === true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getSessionOrderCodes(Request $request): array
+    {
+        $session = $request->session();
+        $codes = [];
+
+        $lastKodeOrder = $session->get('last_kode_order');
+        if (is_string($lastKodeOrder)) {
+            $trimmedLast = trim($lastKodeOrder);
+            if ($trimmedLast !== '') {
+                $codes[] = $trimmedLast;
+            }
+        }
+
+        $orderCodes = $session->get('kupongo.pembeli_order_codes', []);
+        if (is_array($orderCodes)) {
+            foreach ($orderCodes as $code) {
+                if (is_string($code)) {
+                    $trimmed = trim($code);
+                    if ($trimmed !== '' && ! in_array($trimmed, $codes, true)) {
+                        $codes[] = $trimmed;
+                    }
+                }
+            }
+        }
+
+        return $codes;
     }
 
     private function orderBelongsToSession(Request $request, string $kodeOrder): bool
@@ -308,23 +331,6 @@ class OrderWebController extends Controller
             return false;
         }
 
-        $session = $request->session();
-        $lastKodeOrder = $session->get('last_kode_order');
-        if (is_string($lastKodeOrder) && trim($lastKodeOrder) === $target) {
-            return true;
-        }
-
-        $orderCodes = $session->get('kupongo.pembeli_order_codes', []);
-        if (! is_array($orderCodes)) {
-            return false;
-        }
-
-        foreach ($orderCodes as $code) {
-            if (is_string($code) && trim($code) === $target) {
-                return true;
-            }
-        }
-
-        return false;
+        return in_array($target, $this->getSessionOrderCodes($request), true);
     }
 }

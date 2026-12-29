@@ -1,0 +1,117 @@
+# Stage 1: Build frontend assets (Vite + Tailwind CSS v4) on Linux
+FROM node:22-bookworm-slim AS assets
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+
+# Remove Windows-only native packages only inside the Linux build stage
+# so local Windows development stays unaffected, then install Linux binaries.
+RUN node -e "\
+const fs = require('fs'); \
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); \
+for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) { \
+  if (!pkg[section]) continue; \
+  for (const key of Object.keys(pkg[section])) { \
+    if (key.includes('win32')) delete pkg[section][key]; \
+  } \
+} \
+fs.writeFileSync('package.json', JSON.stringify(pkg, null, 4) + '\n'); \
+" \
+    && npm install --no-audit --no-fund --include=optional \
+    && npm install --no-save --no-audit --no-fund @tailwindcss/oxide-linux-x64-gnu lightningcss-linux-x64-gnu
+
+COPY vite.config.js ./
+COPY resources ./resources
+COPY public ./public
+
+RUN npm run build
+
+# Stage 2: Production runtime using FrankenPHP (Caddy + PHP)
+FROM dunglas/frankenphp:1-php8.4-bookworm
+
+# Install system CA certificates for TLS database connections (e.g., TiDB Cloud)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install PHP extensions required by Laravel 12 + MySQL/MariaDB + QR/upload
+RUN install-php-extensions \
+    pdo_mysql \
+    mbstring \
+    bcmath \
+    gd \
+    intl \
+    zip \
+    opcache \
+    exif
+
+# Production-safe PHP & OPcache tuning
+RUN { \
+        echo 'opcache.enable=1'; \
+        echo 'opcache.validate_timestamps=0'; \
+        echo 'opcache.memory_consumption=128'; \
+        echo 'opcache.max_accelerated_files=10000'; \
+        echo 'expose_php=0'; \
+        echo 'upload_max_filesize=8M'; \
+        echo 'post_max_size=10M'; \
+    } > /usr/local/etc/php/conf.d/zz-production.ini
+
+WORKDIR /app
+
+# Install Composer binary from official image
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Install production PHP dependencies first for better layer caching
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-scripts \
+    --no-autoloader \
+    --prefer-dist \
+    --no-interaction
+
+# Copy application source (respecting .dockerignore)
+COPY . /app
+
+# Copy compiled Vite assets from Stage 1
+COPY --from=assets /app/public/build /app/public/build
+
+# Optimize Composer autoloader and discover Laravel packages
+RUN composer dump-autoload --optimize --no-dev --no-interaction \
+    && php artisan package:discover --ansi
+
+# Prepare writable Laravel runtime directories
+RUN mkdir -p \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/framework/cache/data \
+        storage/logs \
+        storage/app/public \
+        bootstrap/cache \
+    && chmod -R ug+rwX storage bootstrap/cache \
+    && rm -f public/storage \
+    && php artisan storage:link \
+    && php artisan route:cache --no-interaction \
+    && php artisan view:cache --no-interaction
+
+# Configure Caddy / FrankenPHP and container entrypoint
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh /etc/caddy/Caddyfile \
+    && chmod +x /usr/local/bin/entrypoint.sh
+
+# Default stateless runtime environment (overridable via Vercel Env Vars)
+ENV PORT=8080 \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    DB_CONNECTION=mysql \
+    MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt \
+    SESSION_DRIVER=database \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=sync
+
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

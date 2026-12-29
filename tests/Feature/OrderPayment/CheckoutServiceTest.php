@@ -49,7 +49,7 @@ class CheckoutServiceTest extends TestCase
         return [$tenant, $menu];
     }
 
-    private function createMeja(string $status = Meja::STATUS_TERSEDIA): Meja
+    private function createMeja(string $status = Meja::STATUS_AKTIF): Meja
     {
         return Meja::create([
             'nomor_meja' => 'T-'.substr(uniqid(), -6),

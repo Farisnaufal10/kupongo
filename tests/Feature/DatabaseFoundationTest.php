@@ -153,7 +153,7 @@ class DatabaseFoundationTest extends TestCase
         Meja::create([
             'nomor_meja' => 'M-01',
             'kapasitas' => 4,
-            'status' => 'tersedia',
+            'status' => 'aktif',
         ]);
 
         $this->expectException(QueryException::class);

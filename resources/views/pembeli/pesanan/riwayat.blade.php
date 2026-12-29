@@ -4,48 +4,7 @@
 @section('header_left_brand', true)
 
 @section('content')
-    {{-- Scoped Playful Editorial / Retro Culinary styles (khusus halaman Riwayat Pesanan) --}}
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
-
-        .editorial-page .font-display {
-            font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-        }
-
-        .editorial-page .font-ticket-mono {
-            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-        }
-
-        .editorial-page .ticket-card {
-            border: 2px solid #202923;
-            box-shadow: 3px 3px 0 #202923;
-        }
-
-        .editorial-page .ticket-card-sm {
-            border: 2px solid #202923;
-            box-shadow: 2px 2px 0 #202923;
-        }
-
-        .editorial-page .ticket-card-press:active {
-            transform: translate(2px, 2px);
-            box-shadow: 1px 1px 0 #202923;
-        }
-
-        .editorial-page .ticket-stamp {
-            border: 1.5px solid #202923;
-            transform: rotate(-1.8deg);
-        }
-
-        .editorial-page .ticket-dashed {
-            border-top: 2px dashed rgba(32, 41, 35, 0.28);
-        }
-
-        .editorial-page .ticket-dashed-b {
-            border-bottom: 2px dashed rgba(32, 41, 35, 0.28);
-        }
-    </style>
-
-    <div class="editorial-page pb-4">
+    <div class="editorial-page editorial-page--ticket editorial-page--pesanan pb-4">
 
         {{-- ============================================================ --}}
         {{-- 1. Header Riwayat Pesanan + Navigasi Kembali                  --}}

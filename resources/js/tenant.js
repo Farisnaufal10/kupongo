@@ -52,3 +52,80 @@ for (const form of document.querySelectorAll('[data-confirm-delete]')) {
         }
     });
 }
+
+const cashModal = document.getElementById('cash-confirm-modal');
+if (cashModal) {
+    const backdrop = document.getElementById('cash-confirm-backdrop');
+    const closeBtn = document.getElementById('cash-confirm-close');
+    const cancelBtn = document.getElementById('cash-confirm-cancel');
+    const submitBtn = document.getElementById('cash-confirm-submit');
+    const orderCodeEl = document.getElementById('cash-confirm-order-code');
+    const methodEl = document.getElementById('cash-confirm-method');
+    const amountEl = document.getElementById('cash-confirm-amount');
+
+    let activeForm = null;
+    let isSubmitting = false;
+
+    const openCashModal = (form) => {
+        activeForm = form;
+        isSubmitting = false;
+        orderCodeEl.textContent = form.dataset.orderCode || '-';
+        methodEl.textContent = form.dataset.paymentMethod || 'Tunai';
+        amountEl.textContent = form.dataset.paymentAmount || 'Rp 0';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Ya, Pembayaran Diterima';
+        cancelBtn.disabled = false;
+        closeBtn.disabled = false;
+
+        cashModal.classList.remove('hidden');
+        cashModal.classList.add('flex');
+        submitBtn.focus();
+    };
+
+    const closeCashModal = () => {
+        if (isSubmitting) {
+            return;
+        }
+        cashModal.classList.add('hidden');
+        cashModal.classList.remove('flex');
+        activeForm = null;
+    };
+
+    for (const form of document.querySelectorAll('[data-confirm-cash-form]')) {
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (isSubmitting) {
+                return;
+            }
+            openCashModal(form);
+        });
+    }
+
+    closeBtn?.addEventListener('click', closeCashModal);
+    cancelBtn?.addEventListener('click', closeCashModal);
+    backdrop?.addEventListener('click', closeCashModal);
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !cashModal.classList.contains('hidden')) {
+            closeCashModal();
+        }
+    });
+
+    submitBtn?.addEventListener('click', () => {
+        if (!activeForm || isSubmitting) {
+            return;
+        }
+        isSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Memproses...';
+        cancelBtn.disabled = true;
+        closeBtn.disabled = true;
+
+        const triggerBtn = activeForm.querySelector('button[type="submit"]');
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+        }
+
+        HTMLFormElement.prototype.submit.call(activeForm);
+    });
+}

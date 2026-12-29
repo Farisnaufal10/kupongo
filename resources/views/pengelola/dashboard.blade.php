@@ -60,7 +60,7 @@
                 {{ number_format($jumlahMejaAktif, 0, ',', '.') }}
             </p>
             <p class="mt-1.5 text-xs text-ui-muted">
-                Status tersedia atau terisi
+                Status aktif
             </p>
         </div>
     </div>

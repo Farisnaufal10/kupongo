@@ -30,18 +30,31 @@ class MejaController extends Controller
 
         $query = Meja::query()->orderBy('nomor_meja');
 
-        if (in_array($statusFilter, [Meja::STATUS_TERSEDIA, Meja::STATUS_TERISI, Meja::STATUS_TIDAK_AKTIF], true)) {
+        if (in_array($statusFilter, [Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF], true)) {
             $query->where('status', $statusFilter);
         }
 
         $mejas = $query->get();
 
-        $ringkasan = [
-            'total' => Meja::count(),
-            'tersedia' => Meja::where('status', Meja::STATUS_TERSEDIA)->count(),
-            'terisi' => Meja::where('status', Meja::STATUS_TERISI)->count(),
-            'tidak_aktif' => Meja::where('status', Meja::STATUS_TIDAK_AKTIF)->count(),
-        ];
+        if (! in_array($statusFilter, [Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF], true)) {
+            $ringkasan = [
+                'total' => $mejas->count(),
+                'aktif' => $mejas->where('status', Meja::STATUS_AKTIF)->count(),
+                'tidak_aktif' => $mejas->where('status', Meja::STATUS_TIDAK_AKTIF)->count(),
+            ];
+        } else {
+            $summary = Meja::query()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as aktif', [Meja::STATUS_AKTIF])
+                ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as tidak_aktif', [Meja::STATUS_TIDAK_AKTIF])
+                ->first();
+
+            $ringkasan = [
+                'total' => (int) ($summary->total ?? 0),
+                'aktif' => (int) ($summary->aktif ?? 0),
+                'tidak_aktif' => (int) ($summary->tidak_aktif ?? 0),
+            ];
+        }
 
         return view('pengelola.meja.index', [
             'mejas' => $mejas,
@@ -67,7 +80,7 @@ class MejaController extends Controller
         $validated = $request->validate([
             'nomor_meja' => ['required', 'string', 'max:20', 'unique:meja,nomor_meja'],
             'kapasitas' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'status' => ['required', Rule::in([Meja::STATUS_TERSEDIA, Meja::STATUS_TERISI, Meja::STATUS_TIDAK_AKTIF])],
+            'status' => ['required', Rule::in([Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF])],
         ], [
             'nomor_meja.required' => 'Nomor meja wajib diisi.',
             'nomor_meja.unique' => 'Nomor meja tersebut sudah terdaftar.',
@@ -113,7 +126,7 @@ class MejaController extends Controller
                 Rule::unique('meja', 'nomor_meja')->ignore($meja->id_meja, 'id_meja'),
             ],
             'kapasitas' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'status' => ['required', Rule::in([Meja::STATUS_TERSEDIA, Meja::STATUS_TERISI, Meja::STATUS_TIDAK_AKTIF])],
+            'status' => ['required', Rule::in([Meja::STATUS_AKTIF, Meja::STATUS_TIDAK_AKTIF])],
         ], [
             'nomor_meja.required' => 'Nomor meja wajib diisi.',
             'nomor_meja.unique' => 'Nomor meja tersebut sudah digunakan meja lain.',

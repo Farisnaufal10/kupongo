@@ -40,13 +40,32 @@ class PembeliController extends Controller
     }
 
     /**
-     * Validasi token QR meja dari hasil scan dan kelola perpindahan meja.
+     * Halaman pemberitahuan ketika QR meja yang dipindai berstatus tidak_aktif.
+     */
+    public function mejaTidakTersedia(Request $request): View
+    {
+        $session = $request->session();
+        $activeMeja = $this->qrService->resolveActiveMejaFromSession($session);
+        $namaPembeli = trim((string) $session->get('nama_pembeli', ''));
+
+        return view('pembeli.meja-tidak-tersedia', [
+            'activeMeja' => $activeMeja,
+            'namaPembeli' => $namaPembeli,
+        ]);
+    }
+
+    /**
+     * Validasi token QR meja dari hasil scan dan kelola sesi meja pembeli.
      */
     public function scanMeja(string $token, Request $request): RedirectResponse
     {
         $result = $this->qrService->validateToken($token);
 
         if (! $result['valid'] || ! $result['model'] instanceof Meja) {
+            if ($result['reason'] === MejaQrService::REASON_MEJA_TIDAK_AKTIF) {
+                return redirect()->route('pembeli.meja-tidak-tersedia');
+            }
+
             return redirect()
                 ->route('pembeli.scan-info')
                 ->with('error', $result['message']);
@@ -71,28 +90,30 @@ class PembeliController extends Controller
             return redirect()->route('pembeli.identitas');
         }
 
-        // 2. Scan meja berbeda saat keranjang masih berisi: tolak perpindahan
-        if ($existingMeja !== null && ! $this->cart->isEmpty()) {
+        // 2. Tolak perpindahan ke meja berbeda selama sesi meja masih aktif, meskipun keranjang kosong
+        if ($existingMeja !== null) {
+            $targetRoute = ! $this->cart->isEmpty() ? 'pembeli.keranjang' : 'pembeli.index';
+            $namaPembeli = trim((string) $session->get('nama_pembeli', ''));
+            if ($targetRoute === 'pembeli.index' && ($namaPembeli === '' || mb_strlen($namaPembeli) < 2 || mb_strlen($namaPembeli) > 100)) {
+                $targetRoute = 'pembeli.identitas';
+            }
+
             return redirect()
-                ->route('pembeli.keranjang')
-                ->with('error', "Tidak dapat berpindah ke Meja {$scannedMeja->nomor_meja} karena keranjang Anda di Meja {$existingMeja->nomor_meja} masih berisi item. Selesaikan atau kosongkan keranjang terlebih dahulu.");
+                ->route($targetRoute)
+                ->with('error', "Tidak dapat berpindah ke Meja {$scannedMeja->nomor_meja} selama sesi Meja {$existingMeja->nomor_meja} masih aktif.");
         }
 
-        // 3. Scan meja baru atau pindah meja saat keranjang kosong
-        if ($existingMeja === null && ! $this->cart->isEmpty()) {
+        // 3. Scan meja baru (belum memiliki sesi meja aktif)
+        if (! $this->cart->isEmpty()) {
             $this->cart->kosongkan();
         }
 
         $this->qrService->storeSessionContext($session, $scannedMeja, $normalizedToken);
         $session->forget('nama_pembeli');
 
-        $successMessage = $existingMeja !== null
-            ? "Berpindah ke Meja {$scannedMeja->nomor_meja}. Silakan masukkan nama Anda."
-            : "Meja {$scannedMeja->nomor_meja} terverifikasi. Silakan masukkan nama Anda.";
-
         return redirect()
             ->route('pembeli.identitas')
-            ->with('success', $successMessage);
+            ->with('success', "Meja {$scannedMeja->nomor_meja} terverifikasi. Silakan masukkan nama Anda.");
     }
 
     /**

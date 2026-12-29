@@ -239,6 +239,49 @@ class TenantModuleTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_tenant_riwayat_paginates_while_preserving_total_summary(): void
+    {
+        $tenant = $this->createTenant();
+        $meja = Meja::create([
+            'nomor_meja' => 'M-RW-' . strtoupper(substr(uniqid(), -4)),
+            'kapasitas' => 4,
+            'status' => Meja::STATUS_AKTIF,
+        ]);
+
+        for ($i = 1; $i <= 16; $i++) {
+            $kodeOrder = 'ORD-RW-' . strtoupper(substr(uniqid(), -6)) . '-' . $i;
+            $order = Order::create([
+                'kode_order' => $kodeOrder,
+                'id_meja' => $meja->id_meja,
+                'nama_pembeli' => 'Pembeli ' . $i,
+                'metode_pembayaran' => Order::METODE_QRIS,
+                'total_harga' => 10000,
+                'status_pembayaran' => Order::STATUS_SUDAH_DIBAYAR,
+                'waktu_pesan' => now(),
+            ]);
+
+            SubOrder::create([
+                'id_order' => $order->id_order,
+                'id_tenant' => $tenant->id_tenant,
+                'kode_suborder' => 'SUB-' . $kodeOrder . '-T' . $tenant->id_tenant,
+                'subtotal' => 10000,
+                'status_pembayaran' => SubOrder::STATUS_PEMBAYARAN_SUDAH,
+                'status_pesanan' => SubOrder::STATUS_PESANAN_SELESAI,
+            ]);
+        }
+
+        $page1 = $this->actingAs($tenant->user)->get(route('tenant.riwayat'));
+        $page1->assertOk()
+            ->assertSee('Halaman 1 dari 2')
+            ->assertSee('160.000')
+            ->assertSee('16');
+
+        $page2 = $this->actingAs($tenant->user)->get(route('tenant.riwayat', ['page' => 2]));
+        $page2->assertOk()
+            ->assertSee('Halaman 2 dari 2')
+            ->assertSee('160.000');
+    }
+
     private function createTenant(): Tenant
     {
         $user = User::factory()->create(['role' => 'tenant', 'is_active' => true]);

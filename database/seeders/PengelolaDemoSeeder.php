@@ -118,9 +118,9 @@ class PengelolaDemoSeeder extends Seeder
 
         // 3. Meja & Generate QR Otomatis
         $mejaSpecs = [
-            ['nomor_meja' => 'M-01', 'kapasitas' => 4, 'status' => Meja::STATUS_TERSEDIA],
-            ['nomor_meja' => 'M-02', 'kapasitas' => 4, 'status' => Meja::STATUS_TERISI],
-            ['nomor_meja' => 'M-03', 'kapasitas' => 6, 'status' => Meja::STATUS_TERSEDIA],
+            ['nomor_meja' => 'M-01', 'kapasitas' => 4, 'status' => Meja::STATUS_AKTIF],
+            ['nomor_meja' => 'M-02', 'kapasitas' => 4, 'status' => Meja::STATUS_AKTIF],
+            ['nomor_meja' => 'M-03', 'kapasitas' => 6, 'status' => Meja::STATUS_AKTIF],
             ['nomor_meja' => 'M-04', 'kapasitas' => 2, 'status' => Meja::STATUS_TIDAK_AKTIF],
         ];
 

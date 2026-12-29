@@ -1,5 +1,3 @@
-import './bootstrap';
-
 /**
  * KuponGo — Mobile Redesign JS
  * Menangani interaksi keranjang AJAX, real-time instant search,
@@ -950,6 +948,7 @@ if (orderStatusPage) {
 const pesananAktifPage = document.getElementById('pesanan-aktif-page');
 
 if (pesananAktifPage) {
+    const batchStatusUrl = (pesananAktifPage.dataset.batchStatusUrl || '').trim();
     const orderCards = Array.from(pesananAktifPage.querySelectorAll('article[data-kode-order][data-order-status-url]'));
     let activePollTimerId = null;
     let isFetchingActiveOrders = false;
@@ -982,20 +981,45 @@ if (pesananAktifPage) {
 
         isFetchingActiveOrders = true;
         try {
-            const results = await Promise.allSettled(
-                pendingCards.map((card) => fetchOrderStatusJson(card.dataset.orderStatusUrl || ''))
-            );
-
             let shouldStopAll = false;
-            results.forEach((settled, idx) => {
-                if (settled.status !== 'fulfilled') return;
-                const result = settled.value;
-                if (result.authError) {
-                    shouldStopAll = true;
-                    return;
+
+            if (batchStatusUrl !== '') {
+                const codes = pendingCards
+                    .map((card) => (card.dataset.kodeOrder || '').trim())
+                    .filter((code) => code !== '');
+
+                if (codes.length > 0) {
+                    const separator = batchStatusUrl.includes('?') ? '&' : '?';
+                    const requestUrl = `${batchStatusUrl}${separator}codes=${encodeURIComponent(codes.join(','))}`;
+                    const result = await fetchOrderStatusJson(requestUrl);
+
+                    if (result.authError) {
+                        shouldStopAll = true;
+                    } else if (result.ok && result.data?.orders) {
+                        pendingCards.forEach((card) => {
+                            const kode = (card.dataset.kodeOrder || '').trim();
+                            const orderData = result.data.orders[kode];
+                            if (orderData) {
+                                applyOrderContainerStatus(card, orderData, 'data-kode-suborder');
+                            }
+                        });
+                    }
                 }
-                applyOrderContainerStatus(pendingCards[idx], result.data, 'data-kode-suborder');
-            });
+            } else {
+                const results = await Promise.allSettled(
+                    pendingCards.map((card) => fetchOrderStatusJson(card.dataset.orderStatusUrl || ''))
+                );
+
+                results.forEach((settled, idx) => {
+                    if (settled.status !== 'fulfilled') return;
+                    const result = settled.value;
+                    if (result.authError) {
+                        shouldStopAll = true;
+                        return;
+                    }
+                    applyOrderContainerStatus(pendingCards[idx], result.data, 'data-kode-suborder');
+                });
+            }
 
             if (shouldStopAll || getPendingOrderCards().length === 0) {
                 stopActiveOrdersPolling();
@@ -1037,6 +1061,24 @@ if (pesananAktifPage) {
 // 7. Navigasi Kartu Menu & Halaman Detail Menu (/menu/tenant/{id}/menu/{id})
 // ---------------------------------------------------------------------------
 
+const pembeliScrollContainer = document.getElementById('pembeli-scroll-container');
+const isMobileAppShellActive = () => (
+    Boolean(pembeliScrollContainer)
+    && window.getComputedStyle(pembeliScrollContainer).overflowY === 'auto'
+);
+
+if (document.getElementById('pembeli-app-shell')) {
+    document.addEventListener('focusout', (e) => {
+        if (e.target instanceof Element && e.target.matches('input, textarea, select') && isMobileAppShellActive()) {
+            window.setTimeout(() => {
+                if (window.scrollY !== 0 || window.scrollX !== 0) {
+                    window.scrollTo(0, 0);
+                }
+            }, 60);
+        }
+    });
+}
+
 const tenantMenuListContainer = document.getElementById('menu-list-container');
 
 if (tenantMenuListContainer) {
@@ -1057,7 +1099,11 @@ if (tenantMenuListContainer) {
                     }
                     if (typeof parsedState.scrollY === 'number' && parsedState.scrollY > 0) {
                         window.requestAnimationFrame(() => {
-                            window.scrollTo({ top: parsedState.scrollY, behavior: 'instant' });
+                            if (isMobileAppShellActive()) {
+                                pembeliScrollContainer.scrollTo({ top: parsedState.scrollY, behavior: 'instant' });
+                            } else {
+                                window.scrollTo({ top: parsedState.scrollY, behavior: 'instant' });
+                            }
                         });
                     }
                 }
@@ -1071,7 +1117,7 @@ if (tenantMenuListContainer) {
         if (!stateStorageKey) return;
         try {
             window.sessionStorage.setItem(stateStorageKey, JSON.stringify({
-                scrollY: window.scrollY,
+                scrollY: isMobileAppShellActive() ? pembeliScrollContainer.scrollTop : window.scrollY,
                 query: filterMenuInput?.value ?? '',
             }));
         } catch {
@@ -1193,3 +1239,74 @@ if (menuDetailPage) {
         }
     });
 }
+
+// ---------------------------------------------------------------------------
+// 7. Selective Navigation Prefetch (Hanya saat interaksi pointer/touch)
+// ---------------------------------------------------------------------------
+
+(() => {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && (conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g')) {
+        return;
+    }
+
+    const prefetchedUrls = new Set();
+    let hoverTimer = null;
+
+    function queuePrefetch(rawUrl) {
+        if (!rawUrl || prefetchedUrls.size >= 10) return;
+
+        let targetUrl;
+        try {
+            targetUrl = new URL(rawUrl, window.location.origin);
+        } catch {
+            return;
+        }
+
+        if (targetUrl.origin !== window.location.origin || targetUrl.href === window.location.href) {
+            return;
+        }
+
+        if (prefetchedUrls.has(targetUrl.href)) {
+            return;
+        }
+
+        prefetchedUrls.add(targetUrl.href);
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = targetUrl.href;
+        document.head.appendChild(link);
+    }
+
+    function extractPrefetchTarget(el) {
+        if (el?.closest?.('button, .add-to-cart-btn')) {
+            return null;
+        }
+
+        const anchor = el?.closest?.('a.tenant-card[href], a.menu-detail-link[href]');
+        if (anchor) return anchor.getAttribute('href');
+
+        const menuCard = el?.closest?.('.menu-card[data-menu-detail-url]');
+        if (menuCard) return menuCard.dataset.menuDetailUrl || null;
+
+        return null;
+    }
+
+    document.addEventListener('pointerover', (e) => {
+        if (e.pointerType === 'touch') return;
+        const url = extractPrefetchTarget(e.target);
+        if (!url) return;
+        window.clearTimeout(hoverTimer);
+        hoverTimer = window.setTimeout(() => queuePrefetch(url), 65);
+    }, { passive: true });
+
+    document.addEventListener('pointerout', () => {
+        window.clearTimeout(hoverTimer);
+    }, { passive: true });
+
+    document.addEventListener('touchstart', (e) => {
+        const url = extractPrefetchTarget(e.target);
+        if (url) queuePrefetch(url);
+    }, { passive: true });
+})();

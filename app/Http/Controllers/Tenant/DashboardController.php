@@ -55,18 +55,24 @@ class DashboardController extends Controller
         /** @var Tenant $tenant */
         $tenant = $request->attributes->get('current_tenant');
 
-        $riwayat = SubOrder::query()
+        $baseQuery = SubOrder::query()
             ->where('id_tenant', $tenant->id_tenant)
-            ->where('status_pembayaran', SubOrder::STATUS_PEMBAYARAN_SUDAH)
+            ->where('status_pembayaran', SubOrder::STATUS_PEMBAYARAN_SUDAH);
+
+        $summary = (clone $baseQuery)
+            ->selectRaw('COUNT(*) as total_transaksi, COALESCE(SUM(subtotal), 0) as total_omzet')
+            ->first();
+
+        $riwayat = $baseQuery
             ->with(['order.meja'])
             ->orderByDesc('id_suborder')
-            ->get();
+            ->paginate(15);
 
         return view('tenant.riwayat', [
             'tenant' => $tenant,
             'riwayat' => $riwayat,
-            'totalTransaksiLunas' => $riwayat->count(),
-            'totalOmzet' => (float) $riwayat->sum('subtotal'),
+            'totalTransaksiLunas' => (int) ($summary->total_transaksi ?? 0),
+            'totalOmzet' => (float) ($summary->total_omzet ?? 0),
         ]);
     }
 }

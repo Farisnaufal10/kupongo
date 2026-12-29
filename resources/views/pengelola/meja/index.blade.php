@@ -18,18 +18,14 @@
 
 @section('content')
     {{-- Ringkasan Meja --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-surface-default border border-ui-border rounded-2xl p-4">
             <p class="text-xs font-medium text-ui-muted">Total Meja</p>
             <p class="mt-1 text-2xl font-bold text-ui-text tabular-nums">{{ $ringkasan['total'] }}</p>
         </div>
         <div class="bg-surface-default border border-ui-border rounded-2xl p-4">
-            <p class="text-xs font-medium text-ui-muted">Tersedia</p>
-            <p class="mt-1 text-2xl font-bold text-state-success tabular-nums">{{ $ringkasan['tersedia'] }}</p>
-        </div>
-        <div class="bg-surface-default border border-ui-border rounded-2xl p-4">
-            <p class="text-xs font-medium text-ui-muted">Terisi</p>
-            <p class="mt-1 text-2xl font-bold text-state-warning tabular-nums">{{ $ringkasan['terisi'] }}</p>
+            <p class="text-xs font-medium text-ui-muted">Aktif</p>
+            <p class="mt-1 text-2xl font-bold text-state-success tabular-nums">{{ $ringkasan['aktif'] }}</p>
         </div>
         <div class="bg-surface-default border border-ui-border rounded-2xl p-4">
             <p class="text-xs font-medium text-ui-muted">Tidak Aktif</p>
@@ -39,7 +35,7 @@
 
     {{-- Filter Status Meja --}}
     <div class="flex flex-wrap items-center gap-2">
-        @foreach (['semua' => 'Semua Meja', 'tersedia' => 'Tersedia', 'terisi' => 'Terisi', 'tidak_aktif' => 'Tidak Aktif'] as $val => $label)
+        @foreach (['semua' => 'Semua Meja', 'aktif' => 'Aktif', 'tidak_aktif' => 'Tidak Aktif'] as $val => $label)
             <a
                 href="{{ route('pengelola.meja.index', $val === 'semua' ? [] : ['status' => $val]) }}"
                 class="inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl text-xs font-semibold border transition-colors {{ $statusFilter === $val ? 'bg-brand-forest text-white border-brand-forest' : 'bg-surface-default text-ui-text border-ui-border hover:bg-brand-ivory' }}"
@@ -78,13 +74,9 @@
                                 </p>
                             </div>
 
-                            @if ($meja->status === \App\Models\Meja::STATUS_TERSEDIA)
+                            @if ($meja->status === \App\Models\Meja::STATUS_AKTIF)
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-state-success-bg text-state-success">
-                                    Tersedia
-                                </span>
-                            @elseif ($meja->status === \App\Models\Meja::STATUS_TERISI)
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-state-warning-bg text-state-warning">
-                                    Terisi
+                                    Aktif
                                 </span>
                             @else
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-state-danger-bg text-state-danger">
